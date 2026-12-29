@@ -1,32 +1,45 @@
 # Signal
 
-A prototype of a research tool for Indian stocks: company pages, a screener, an earnings calendar and side-by-side comparison.
+Indian companies send the Bombay Stock Exchange thousands of notices a day, and most are paperwork. Signal reads all of them, sets the routine ones aside and says in plain words what the rest is about.
 
-**[Open the demo](https://signal1-mu.vercel.app)**
+**[Open Signal](https://signal1-mu.vercel.app)**
 
-![A company page in Signal, with a price chart and key numbers](docs/company.png)
+![Signal's home page: 11,176 notices reached BSE today and 122 are worth a look, with a chart of the day](docs/home.png)
 
-> **It runs on sample data.** The prices, results and commentary are not live and may be wrong. Nothing here is investment advice.
+On 29 December 2026, BSE's feed held 11,176 notices by 4:29 pm. Signal picked out 122, including a ₹3,400 crore export order, a missed loan payment and three buybacks.
 
-## Why I built it
+## What it does
 
-Indian companies publish their results as long PDFs. I wanted to see what it would look like if the key numbers sat on one page that you could compare across companies.
+- Reads BSE's public feed again every 5 minutes, along with the SENSEX.
+- Sorts each company's filing into a group, such as Order won, Trouble, Payout, Deal or Results date, and explains what the group means.
+- Folds repeat filings about the same thing into one line.
+- Says so when a company's description gives nothing away. On that day 59 filings said little more than "as attached".
+- Lets you search, and follow companies. The list of companies you follow stays in your browser.
 
-## What works and what doesn't
+![The list of filings, with each one's time, company, summary and group](docs/list.png)
 
-| Part | Status |
+## What it can't do
+
+- **It sorts by keywords, not AI.** It reads the one-line description, not the PDF, so some filings land in the wrong group.
+- **It only holds today's filings.** BSE's feed starts again each day and Signal has no database yet.
+- **Prices aren't live.** The charts are TradingView's free widget, which shows BSE prices from the last close.
+- **It isn't investment advice**, and it isn't connected to BSE.
+
+## How it's built
+
+| File | Job |
 |---|---|
-| Company pages, screener, comparison, earnings calendar | Working, on sample data |
-| Scripts to fetch and read BSE filings ([`signal/scripts`](signal/scripts)) | Written, not connected to the site |
-| Database ([`schema.sql`](signal/supabase/schema.sql)) | Designed, not connected |
-| Chat about a company | Written, switched off in the demo |
+| [`lib/feed.ts`](signal/lib/feed.ts) | Turns BSE's feed into a list of company filings |
+| [`lib/sort.ts`](signal/lib/sort.ts) | The sorting rules and the plain-words summaries |
+| [`test/sort.test.ts`](signal/test/sort.test.ts) | Tests based on the wording companies really use |
 
-## Run it
+Next.js and TypeScript, with no other service and no keys to set up.
 
 ```
 cd signal
 npm install
 npm run dev
+npm test
 ```
 
-Built with Next.js and TypeScript, by [Kartikay Giri](https://www.linkedin.com/in/kartikay-giri-144663262) using Claude as the coding assistant.
+Built by [Kartikay Giri](https://www.linkedin.com/in/kartikay-giri-144663262) with Claude as the coding assistant. An earlier version ran on sample numbers. It's still in the commit history.
