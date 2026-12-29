@@ -26,7 +26,8 @@ export default function Chart({ symbols, height = 560 }: { symbols: { s: string;
   }, [key]);
   return (
     <div className="chart">
-      <div className="tradingview-widget-container" ref={box} style={{ height }} />
+      {/* The widget rewrites the height of its own container, so the size is set on a wrapper. */}
+      <div style={{ height }}><div className="tradingview-widget-container" ref={box} style={{ height: "100%" }} /></div>
       <p className="note"><a href="https://in.tradingview.com/" rel="noopener nofollow" target="_blank">Charts by TradingView</a>, using BSE prices from the last close, not live ones.</p>
     </div>
   );
