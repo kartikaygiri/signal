@@ -13,7 +13,6 @@ import {
 } from "@/lib/data";
 import EarningsChart from "@/components/charts/EarningsChart";
 import PriceChartSection from "@/components/charts/PriceChartSection";
-import AIChatPanel from "@/components/ui/AIChatPanel";
 
 type Props = { params: Promise<{ ticker: string }> };
 
@@ -353,24 +352,6 @@ export default async function CompanyPage({ params }: Props) {
               )}
 
               {/* Actions */}
-              <div style={{ display: "flex", gap: 10, flexWrap: "wrap", paddingTop: 16, borderTop: "1px solid var(--border-subtle)" }}>
-                <button
-                  className="btn-gold"
-                  style={{ padding: "10px 20px", borderRadius: "var(--radius-md)", fontSize: 13, fontWeight: 600 }}
-                >
-                  Ask AI about this →
-                </button>
-                <button
-                  style={{ padding: "10px 20px", borderRadius: "var(--radius-md)", fontSize: 13, fontWeight: 500, background: "transparent", border: "1px solid var(--border-medium)", color: "var(--text-secondary)", cursor: "pointer" }}
-                >
-                  Share Card 🔗
-                </button>
-                <button
-                  style={{ padding: "10px 20px", borderRadius: "var(--radius-md)", fontSize: 13, fontWeight: 500, background: "transparent", border: "1px solid var(--border-medium)", color: "var(--text-secondary)", cursor: "pointer" }}
-                >
-                  Download PDF 📄
-                </button>
-              </div>
             </div>
           </section>
         )}
@@ -597,8 +578,6 @@ export default async function CompanyPage({ params }: Props) {
         {/* BOTTOM SPACER for chat panel */}
         <div style={{ height: 100 }} />
       </div>
-
-      <AIChatPanel company={company} />
       <Footer />
     </div>
   );

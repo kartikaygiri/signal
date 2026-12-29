@@ -19,7 +19,7 @@ Indian companies publish their results as long PDFs. I wanted to see what it wou
 | Company pages, screener, comparison, earnings calendar | Working, on sample data |
 | Scripts to fetch and read BSE filings ([`signal/scripts`](signal/scripts)) | Written, not connected to the site |
 | Database ([`schema.sql`](signal/supabase/schema.sql)) | Designed, not connected |
-| Chat about a company | Needs an API key, off in the demo |
+| Chat about a company | Written, switched off in the demo |
 
 ## Run it
 

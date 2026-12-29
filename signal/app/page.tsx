@@ -27,7 +27,7 @@ const FEATURES = [
   {
     icon: "◈",
     title: "ASK SIGNAL AI",
-    desc: "A chat panel for questions about one company. It needs an API key, so it is switched off in this demo.",
+    desc: "A chat panel for questions about one company. The code is written, but it is switched off in this demo.",
   },
   {
     icon: "⚡",
