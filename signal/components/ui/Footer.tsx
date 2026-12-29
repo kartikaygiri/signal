@@ -47,7 +47,7 @@ export default function Footer() {
               </span>
             </div>
             <p style={{ fontSize: 13, color: "var(--text-secondary)", lineHeight: 1.6, maxWidth: 240 }}>
-              AI-powered equity intelligence for Indian markets. Turn filings into clarity.
+              A prototype of a research tool for Indian stocks. Built by Kartikay Giri.
             </p>
             <p style={{ fontSize: 13, color: "var(--text-tertiary)", marginTop: 12 }}>
               Built in India 🇮🇳
@@ -62,7 +62,6 @@ export default function Footer() {
               { label: "Screener", href: "/screener" },
               { label: "Earnings Calendar", href: "/earnings" },
               { label: "Compare", href: "/compare" },
-              { label: "Pricing", href: "/pricing" },
             ].map((link) => (
               <div key={link.href} style={{ marginBottom: 10 }}>
                 <Link
@@ -82,45 +81,7 @@ export default function Footer() {
             ))}
           </div>
 
-          {/* Company */}
-          <div>
-            <p className="label-micro" style={{ marginBottom: 16 }}>Company</p>
-            {[
-              { label: "About", href: "#" },
-              { label: "Blog", href: "#" },
-              { label: "Careers", href: "#" },
-              { label: "Contact", href: "#" },
-            ].map((link) => (
-              <div key={link.href} style={{ marginBottom: 10 }}>
-                <Link
-                  href={link.href}
-                  style={{ color: "var(--text-secondary)", textDecoration: "none", fontSize: 14 }}
-                >
-                  {link.label}
-                </Link>
-              </div>
-            ))}
-          </div>
 
-          {/* Legal */}
-          <div>
-            <p className="label-micro" style={{ marginBottom: 16 }}>Legal</p>
-            {[
-              { label: "Terms of Service", href: "#" },
-              { label: "Privacy Policy", href: "#" },
-              { label: "Cookie Policy", href: "#" },
-              { label: "Disclaimer", href: "#" },
-            ].map((link) => (
-              <div key={link.href} style={{ marginBottom: 10 }}>
-                <Link
-                  href={link.href}
-                  style={{ color: "var(--text-secondary)", textDecoration: "none", fontSize: 14 }}
-                >
-                  {link.label}
-                </Link>
-              </div>
-            ))}
-          </div>
         </div>
 
         <hr className="divider" />
@@ -139,7 +100,7 @@ export default function Footer() {
             <strong style={{ color: "var(--signal-amber)" }}>Disclaimer:</strong>{" "}
             SIGNAL is not a SEBI-registered investment advisor. All information provided is for educational
             and informational purposes only. Do not make investment decisions based solely on this platform.
-            Data is sourced from BSE, NSE, and public filings. Past performance is not indicative of future results.
+            This is a prototype. All prices, results and commentary are sample data and may be wrong or out of date.
             Always consult a qualified financial advisor before investing.
           </p>
           <p style={{ fontSize: 12, color: "var(--text-tertiary)" }}>

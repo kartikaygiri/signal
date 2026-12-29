@@ -8,13 +8,16 @@ const NAV_LINKS = [
   { label: "Screener", href: "/screener" },
   { label: "Earnings", href: "/earnings" },
   { label: "Compare", href: "/compare" },
-  { label: "Pricing", href: "/pricing" },
 ];
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
+    <>
+    <p role="note" style={{ background: "#C9A84C", color: "#0A0A0B", fontSize: 14, fontWeight: 600, textAlign: "center", padding: "8px 16px" }}>
+      Prototype. Every price, result and comment on this site is sample data, not live and not advice.
+    </p>
     <nav
       style={{
         background: "rgba(10,10,11,0.85)",
@@ -88,19 +91,7 @@ export default function Navbar() {
           {/* CTA */}
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <Link
-              href="/login"
-              style={{
-                color: "var(--text-secondary)",
-                textDecoration: "none",
-                fontSize: 14,
-                fontWeight: 500,
-                padding: "8px 14px",
-              }}
-            >
-              Sign In
-            </Link>
-            <Link
-              href="/signup"
+              href="https://github.com/kartikaygiri"
               className="btn-gold"
               style={{
                 padding: "8px 18px",
@@ -111,7 +102,7 @@ export default function Navbar() {
                 display: "inline-block",
               }}
             >
-              Get Access
+              Code on GitHub
             </Link>
             {/* Mobile menu button */}
             <button
@@ -165,5 +156,6 @@ export default function Navbar() {
         )}
       </div>
     </nav>
+    </>
   );
 }

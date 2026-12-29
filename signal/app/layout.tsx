@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SIGNAL — AI-Powered Indian Equity Intelligence",
+  title: "Signal: a prototype for Indian equity research",
   description:
-    "AI-native financial intelligence for Indian stock markets. Earnings decoded. Every quarter.",
+    "A prototype research tool for Indian stocks, running on sample data.",
   openGraph: {
-    title: "SIGNAL — Indian Markets. Finally Decoded.",
+    title: "Signal: a prototype for Indian equity research",
     description:
-      "AI-powered earnings analysis for India's top companies. Quarterly results decoded in minutes.",
+      "Company pages, a screener and comparison, on sample data.",
     type: "website",
   },
 };

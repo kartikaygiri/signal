@@ -77,58 +77,13 @@ export default function DashboardPage() {
           ))}
           <div style={{ padding: "16px 28px", flexShrink: 0, display: "flex", alignItems: "center", gap: 6, marginLeft: "auto" }}>
             <div className="pulse-live" style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--signal-green)", flexShrink: 0 }} />
-            <span style={{ fontSize: 11, color: "var(--signal-green)" }}>LIVE</span>
-            <span style={{ fontSize: 11, color: "var(--text-tertiary)", marginLeft: 4 }}>Updated 3:29 PM IST</span>
+            <span style={{ fontSize: 11, color: "var(--signal-green)" }}>SAMPLE DATA</span>
+            
           </div>
         </div>
       </div>
 
       <div style={{ maxWidth: 1200, margin: "0 auto", padding: "32px 24px" }}>
-
-        {/* TODAY'S SIGNAL */}
-        <section style={{ marginBottom: 32 }}>
-          <div
-            className="border-gold-left"
-            style={{
-              background: "var(--bg-secondary)",
-              border: "1px solid var(--border-medium)",
-              borderRadius: "var(--radius-lg)",
-              padding: "24px 24px 24px 20px",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-              <div className="pulse-live" style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--accent-gold)", flexShrink: 0 }} />
-              <p style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", color: "var(--accent-gold)", textTransform: "uppercase" }}>
-                TODAY&apos;S SIGNAL
-              </p>
-            </div>
-            <p style={{ fontSize: 16, color: "var(--text-primary)", lineHeight: 1.7, marginBottom: 16 }}>
-              3 Nifty 50 companies report earnings today. Based on analyst estimates,{" "}
-              <strong style={{ color: "var(--accent-gold)" }}>Infosys Ltd</strong> has the highest
-              probability of a beat — guidance revision expected after 4 strong quarters.{" "}
-              <Link href="/company/infosys" style={{ color: "var(--signal-blue)", textDecoration: "none" }}>
-                Here&apos;s why →
-              </Link>
-            </p>
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-              {["Infosys", "Wipro", "Mindtree"].map((c) => (
-                <span
-                  key={c}
-                  style={{
-                    background: "var(--bg-tertiary)",
-                    border: "1px solid var(--border-subtle)",
-                    borderRadius: 100,
-                    fontSize: 12,
-                    padding: "4px 12px",
-                    color: "var(--text-secondary)",
-                  }}
-                >
-                  📅 {c} reports today
-                </span>
-              ))}
-            </div>
-          </div>
-        </section>
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, marginBottom: 32 }}>
 
@@ -142,10 +97,7 @@ export default function DashboardPage() {
             }}
           >
             <div style={{ padding: "18px 20px", borderBottom: "1px solid var(--border-subtle)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <h2 style={{ fontSize: 16, fontWeight: 600, color: "var(--text-primary)" }}>Your Watchlist</h2>
-              <Link href="/signup" style={{ fontSize: 12, color: "var(--accent-gold)", textDecoration: "none" }}>
-                + Add company
-              </Link>
+              <h2 style={{ fontSize: 16, fontWeight: 600, color: "var(--text-primary)" }}>Sample watchlist</h2>
             </div>
             <div>
               {COMPANIES.slice(0, 5).map((co) => {
@@ -216,21 +168,6 @@ export default function DashboardPage() {
                   </Link>
                 );
               })}
-            </div>
-            <div style={{ padding: "12px 20px" }}>
-              <Link
-                href="/signup"
-                style={{
-                  fontSize: 13,
-                  color: "var(--text-secondary)",
-                  textDecoration: "none",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 6,
-                }}
-              >
-                <span>Sign in to sync your watchlist</span>
-              </Link>
             </div>
           </div>
 

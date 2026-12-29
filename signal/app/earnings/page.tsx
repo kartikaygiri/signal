@@ -258,32 +258,6 @@ export default function EarningsCalendarPage() {
             );
           })}
         </div>
-
-        {/* CTA */}
-        <div
-          style={{
-            marginTop: 40,
-            padding: 32,
-            background: "var(--bg-secondary)",
-            border: "1px solid var(--border-medium)",
-            borderRadius: "var(--radius-xl)",
-            textAlign: "center",
-          }}
-        >
-          <p className="font-serif" style={{ fontSize: 24, color: "var(--text-primary)", marginBottom: 8 }}>
-            Never miss earnings day
-          </p>
-          <p style={{ fontSize: 14, color: "var(--text-secondary)", marginBottom: 20, maxWidth: 400, margin: "0 auto 20px" }}>
-            Get AI analysis delivered to your inbox within 2 hours of any company filing results.
-          </p>
-          <a
-            href="/signup"
-            className="btn-gold"
-            style={{ padding: "12px 28px", borderRadius: "var(--radius-md)", fontSize: 14, fontWeight: 600, textDecoration: "none", display: "inline-block" }}
-          >
-            Enable Email Alerts — Free
-          </a>
-        </div>
       </div>
 
       <Footer />

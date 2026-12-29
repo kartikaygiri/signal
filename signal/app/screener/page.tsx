@@ -112,7 +112,7 @@ export default function ScreenerPage() {
             Find your next investment
           </h1>
           <p style={{ fontSize: 15, color: "var(--text-secondary)" }}>
-            Filter 500+ Indian companies by fundamentals, growth, and quality metrics.
+            Filter a sample of Indian companies by fundamentals and growth.
           </p>
         </div>
 
