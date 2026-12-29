@@ -55,7 +55,7 @@ const ROUTINE = [
   /special window|re-?lodge?ment|physical (shares|securities)|demateriali[sz]ation/i,
   /iepf|unclaimed (dividend|shares)/i,
   /esops?\b|esps|employee stock option/i,
-  /(analysts?|investors?)\s*(\/|and|or|&)?\s*(investors?|analysts?|institutional)?.{0,12}(meet|call|conference)|earnings? (conference )?call|transcript|audio recording|investor meetin/i,
+  /(analysts?|investors?)\s*(\/|and|or|&)?\s*(investors?|analysts?|institutional)?.{0,12}(meet|call|conference)|meeting with (the )?(analysts?|investors?)|earnings? (conference )?call|transcript|audio recording|investor meetin/i,
   /\b(agm|egm)\b|(annual|extra.?ordinary) general meeting/i,
   /\besg\b|ecovadis|sustainability (score|report)|brsr/i,
   /daily (buy\s*-?back )?report|daily buy\s*-?back/i,
@@ -111,6 +111,7 @@ export function sortFiling(raw: string, company = ""): { kind: Kind; text: strin
   if (is(/equity shares of .{3,80}(are|is|shall be|will be) (listed|admitted)/i)) return { kind: "business", text: "Its shares start trading on BSE" };
   if (ROUTINE.some(is)) return { kind: "routine", text };
 
+  if (is(/(demands?|penalt(y|ies)|proceedings|case) .{0,20}(dropped|set aside|quashed|withdrawn)/i)) return { kind: "business", text };
   if (is(/open offer|offer opening|letter of offer/i)) return { kind: "deal", text };
   if (is(/default|insolven|nclt|cirp|\bcoc\b|resolution professional|liquidat|list of creditors|fraud|cyber|penalt|\bfine\b|adjudication|demand (order|notice)|(tax|gst) demand|show cause|litigation|(closure|discontinuation|suspension|shut\s?down) .{0,80}(operation|plant|unit|business)|fire (at|in|incident)|company application no/i)) return { kind: "trouble", text };
   if (is(/\border\b/i) && is(NOT_A_SALE)) return { kind: "trouble", text };

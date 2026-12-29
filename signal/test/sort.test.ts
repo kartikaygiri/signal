@@ -28,6 +28,8 @@ const cases: [string, string][] = [
   ["Press Release - The Company bags Order to supply 100 MT of BD Palmolein", "order"],
   ["Daily Buyback Report.", "routine"],
   ["Demand Order", "trouble"],
+  ["GST Order - Demands dropped", "business"],
+  ["Proposed meeting with analyst/investor schedule on January 5, 2027.", "routine"],
   ["ANVISA Approval of Additional API''s", "business"],
   ["Update on Time Out Market Delhi", "other"],
   ["Outcome of Board Meeting held on 29.12.2026", "unsorted"],

@@ -13,7 +13,7 @@ export const KINDS: Record<Kind, { name: string; means: string }> = {
   rating: { name: "Credit rating", means: "An agency's view on whether the company can repay its debt." },
   people: { name: "People", means: "A director or senior manager joining or leaving." },
   price: { name: "Price query", means: "BSE asked why the share price or volume moved, or the company replied." },
-  business: { name: "Business news", means: "A new plant, product, partner or subsidiary." },
+  business: { name: "Business news", means: "A new plant, product or partner, or a problem cleared up." },
   other: { name: "Other", means: "Something specific that doesn't fit the other groups." },
   unsorted: { name: "No details", means: "The company's one-line description doesn't say what the filing is about. Open the PDF to find out." },
   routine: { name: "Routine", means: "Paperwork every company files, such as insider trading closures and newspaper notices." },
