@@ -74,6 +74,7 @@ test("reads the feed, skips funds and folds repeats", () => {
   assert.equal(s.fromCompanies, 3);
   assert.equal(s.filings.length, 2);
   assert.equal(s.filings[0].also?.length, 1);
+  assert.equal(s.filings[0].id, "a.pdf");
   assert.equal(s.filings[1].company, "Smith & Sons Ltd");
   assert.equal(s.filings[1].link, undefined);
 });

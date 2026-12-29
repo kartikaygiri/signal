@@ -43,7 +43,8 @@ export function readAnnouncements(xml: string): Omit<Snapshot, "sensex"> {
     const sorted = sortFiling(raw, company);
     const link = safeLink(tag(x, "link"));
     const f: Filing = {
-      id: link?.match(/([\da-f-]{36})/i)?.[1] ?? `${code}-${t.at}-${fromCompanies}`,
+      // The document's own name stays the same between reads, so a page can tell which filings are new.
+      id: link?.split("/").pop() || `${code}-${t.at}-${raw.length}`,
       code, company, kind: sorted.kind, text: sorted.text, at: t.at, link,
     };
     if (sorted.meets) f.meets = sorted.meets;
