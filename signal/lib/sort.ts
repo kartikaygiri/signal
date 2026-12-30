@@ -19,7 +19,8 @@ export function clean(raw: string): string {
     /^(this is to inform( you)? that|(please|kindly) find (attached|enclosed)( herewith)?|(enclosed|attached) herewith)( is| are)?\s*/i,
     /^press release dated .{6,30}?titled\s*["']?/i,
     /^(intimation|submission|disclosure)( of intimation)? (of|for|regarding|pertaining to|with respect to)\s+/i,
-    /^(regarding|the|a)\s+(?=\S)/i,
+    /^(regarding|the|a|and)\s+(?=\S)/i,
+    /^in continuation (to|of) .{5,120}?,\s*/i,
   ];
   for (let i = 0; i < 2; i++) for (const c of cuts) t = t.replace(c, "");
   t = t.replace(/["']+\.?$/, (q) => (/["'].*["']\.?$/.test(t) ? q : ""));

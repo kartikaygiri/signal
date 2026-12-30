@@ -1,10 +1,4 @@
 import Link from "next/link";
-
 export default function NotFound() {
-  return (
-    <section className="plain">
-      <h1>Nothing here</h1>
-      <p className="sub">Signal only has pages for companies that filed something today, and a few large ones. <Link href="/">See today&apos;s filings</Link>.</p>
-    </section>
-  );
+  return <section className="empty"><h1>There&apos;s nothing here</h1><p>That page doesn&apos;t exist, or the company hasn&apos;t filed anything Signal has kept. <Link href="/">Go to the desk</Link></p></section>;
 }

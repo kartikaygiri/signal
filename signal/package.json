@@ -1,22 +1,28 @@
 {
   "name": "signal",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types --test test/*.test.ts"
+    "test": "node --experimental-strip-types --test test/*.test.ts",
+    "theme": "astryx theme build theme/signalTheme.ts"
   },
   "dependencies": {
+    "@astryxdesign/core": "0.7.36",
+    "@astryxdesign/theme-neutral": "0.7.36",
     "@fontsource-variable/archivo": "^6.0.1",
+    "@stylexjs/stylex": "0.19.2",
     "next": "^16.5.3",
     "react": "19.2.4",
     "react-dom": "19.2.4",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "unpdf": "3.1.1"
   },
   "devDependencies": {
+    "@astryxdesign/cli": "0.7.36",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -24,5 +30,6 @@
     "eslint-config-next": "^16.5.3",
     "typescript": "^5"
   },
-  "type": "module"
+  "type": "module",
+  "license": "MIT"
 }

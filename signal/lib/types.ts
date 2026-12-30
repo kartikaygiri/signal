@@ -18,7 +18,16 @@ export type Filing = {
   link?: string;
   /** Other filings from the same company about the same thing today */
   also?: { at: number; link?: string }[];
+  /** BSE ticker and sector, when the company is in the open list Signal ships with */
+  ticker?: string;
+  sector?: string;
+  size?: 1 | 2 | 3;
+  /** The description said nothing, so the text and group come from the PDF's subject line */
+  opened?: true;
 };
+
+/** A filing kept from an earlier day carries its date. */
+export type Dated = Filing & { day: string };
 
 export type Sensex = { value: number; change: number; percent: number };
 
@@ -33,4 +42,17 @@ export type Snapshot = {
   fromCompanies: number;
   filings: Filing[];
   sensex: Sensex | null;
+};
+
+/** What Signal can say about a filing from its PDF alone, without AI. */
+export type Digest = {
+  id: string;
+  pages: number;
+  /** No text in the PDF: it is a scan or a picture */
+  scanned: boolean;
+  subject?: string;
+  /** Sentences from the document that carry a figure or a decision, in the document's own words */
+  lines: { page: number; text: string }[];
+  /** The group the subject line points to, for filings whose description said nothing */
+  kind?: Kind;
 };
