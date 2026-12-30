@@ -55,4 +55,6 @@ export type Digest = {
   lines: { page: number; text: string }[];
   /** The group the PDF points to, for filings whose description said nothing */
   kind?: Kind;
+  /** What the order is worth, when the filing reports one */
+  amount?: string;
 };

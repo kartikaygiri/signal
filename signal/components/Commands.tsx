@@ -5,7 +5,7 @@ import { TRACKS } from "@/lib/tracks";
 
 type Item = { id: string; label: string; auxiliaryData: { group: string; code: string; find: string } };
 const PAGES: [string, string, string, string][] = [
-  ["/", "Desk", "DESK", "today filings live home news"], ["/market", "Market map", "MKT", "heatmap sensex prices indices rupee"], ["/dates", "Results calendar", "CAL", "board meetings dates economy events"],
+  ["/", "Desk", "DESK", "today filings live home news"], ["/market", "Market map", "MKT", "heatmap sensex prices rupee dollar gold oil"], ["/dates", "Results calendar", "CAL", "board meetings dates economy events"],
   ...Object.entries(TRACKS).map(([slug, t]) => [`/track/${slug}`, t.title, t.code, t.find] as [string, string, string, string]),
   ["!night", "Switch between day and night", "MODE", "dark light theme"], ["!ai", "AI settings", "AI", "gemini key insight"],
 ];

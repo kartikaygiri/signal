@@ -3,7 +3,10 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 const from = process.argv[2] ?? "https://signal1-mu.vercel.app/api/filings";
 const dir = new URL("../../history/", import.meta.url);
-const s = from.startsWith("http") ? await fetch(from).then((r) => { if (!r.ok) throw new Error(`Signal answered ${r.status}`); return r.json(); }) : JSON.parse(await readFile(from, "utf8"));
+const ask = () => fetch(from).then((r) => { if (!r.ok) throw new Error(`Signal answered ${r.status}`); return r.json(); });
+// Signal answers with the copy it has and refreshes behind the scenes, so the first answer can be hours old. The later ones are fresh.
+const fresh = async () => { await ask(); for (let i = 0; i < 2; i++) await new Promise((r) => setTimeout(r, 45_000)).then(ask); return ask(); };
+const s = from.startsWith("http") ? await fresh() : JSON.parse(await readFile(from, "utf8"));
 if (!/^\d{4}-\d\d-\d\d$/.test(s?.day) || !Array.isArray(s.filings)) throw new Error("That isn't a day of filings");
 
 const file = new URL(`${s.day}.json`, dir);

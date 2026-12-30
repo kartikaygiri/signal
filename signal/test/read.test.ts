@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { digest, findSubject, keyLines } from "../lib/digest.ts";
+import { digest, findOrderValue, findSubject, keyLines } from "../lib/digest.ts";
 import { checkAnswer, checkBrief, checkReading, isBacked, pageOf } from "../lib/insight.ts";
 import { byName, byTicker, plain } from "../lib/listing.ts";
 import { session } from "../lib/market.ts";
 import { inCrore, sayCrore } from "../lib/money.ts";
+import { reread, withPdf } from "../lib/reread.ts";
 import type { Filing } from "../lib/types.ts";
 
 // A made-up covering letter in the layout companies use.
@@ -58,6 +59,24 @@ test("a tax officer's letter is named by what came in", () => assert.equal(sent(
 test("an address is not money, and Ltd. does not end a sentence", () => {
   assert.deepEqual(keyLines(["Phiroze Jeejeebhoy Towers, Dalal Street, Mumbai - 400001\n\nPhiroze Jeejeebhoy Towers, Exchange Plaza, Plot No. C/1, G Block"]), []);
   assert.match(keyLines(["We are pleased to inform that ABC Ratings Pvt. Ltd. has upgraded the rating of loans of ₹ 500 million."])[0].text, /^ABC Ratings Pvt\. Ltd\. has upgraded/);
+});
+
+test("an order's value comes from the form, in lakh and crore", () => {
+  assert.equal(findOrderValue(["We won an order.\n\n7. Broad consideration or size of the\norder(s) contract(s)\nEstimated Contract Value – INR\n7,63,09,876/-(Rupees Seven Crore)\n8. Whether the promoter"]), "₹7.63 crore");
+  assert.equal(findOrderValue(["The Company has received a purchase order from ABC worth Rs. 45,00,000/- plus taxes."]), "₹45 lakh");
+  assert.equal(findOrderValue(["Our order book stands at Rs. 5,000 crore after this order worth the wait."]), undefined);
+  assert.equal(findOrderValue(["The tax order raises a demand and the value is Rs. 12 crore."]), undefined);
+});
+const item = (id: string, more: Partial<Filing>): Filing => ({ id, code: "500001", company: "ABC Ltd", kind: "order", text: "Receipt of Order", at: 600, link: "x", ...more });
+test("an order that is really a tax demand moves to Trouble", () => {
+  assert.equal(withPdf(item("a", {}), { subject: "GST demand order received", kind: "trouble" })!.kind, "trouble");
+  assert.equal(withPdf(item("a", {}), { subject: "Receipt of order", kind: "order", amount: "₹7.63 crore" })!.amount, "₹7.63 crore");
+  assert.equal(withPdf(item("a", {}), { subject: "Receipt of order", kind: "order" }), null);
+});
+test("one order told twice is counted once", () => {
+  const twice = [item("new", { kind: "unsorted" }), item("old", { amount: "₹110 crore" }), item("else", { code: "2", amount: "₹5 crore" })];
+  const out = reread(twice, new Map([["new", item("new", { opened: true, amount: "₹110 crore" })]]));
+  assert.deepEqual(out.map((f) => f.id), ["new", "else"]); assert.equal(out[0].also!.length, 1);
 });
 
 const pages = ["Cover page of the filing with nothing on it.", letter];

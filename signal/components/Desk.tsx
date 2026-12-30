@@ -11,7 +11,7 @@ import { isWorthALook, KINDS, ORDER } from "@/lib/kinds";
 import { inCrore, sayCrore } from "@/lib/money";
 import { clock, count, longDay, shortDay } from "@/lib/say";
 import type { Dated, Filing, Kind, Snapshot } from "@/lib/types";
-import { says, Tag } from "./Bits";
+import { says, Sensex, Tag } from "./Bits";
 import FilingPanel from "./FilingPanel";
 import Noise from "./Noise";
 import { useDesk } from "./Shell";
@@ -118,7 +118,7 @@ export default function Desk({ first, coming, days }: { first: Snapshot | null; 
     <div className="desk">
       <section className="lead">
         <div>
-          <p className="line"><span>{longDay(snap.day)}</span><span>BSE feed at {clock(snap.readAt)}</span>{s && <span>SENSEX {s.value.toLocaleString("en-IN", { minimumFractionDigits: 2 })} <b className={s.change < 0 ? "down" : "up"}>{s.change < 0 ? "−" : "+"}{Math.abs(s.percent).toFixed(2)}%</b></span>}</p>
+          <p className="line"><span>{longDay(snap.day)}</span><span>BSE feed at {clock(snap.readAt)}</span>{s && <Sensex s={s} />}</p>
           <h1>{count(snap.total)} notices today. {worth.length === 0 ? "None" : count(worth.length)} worth a look.</h1>
           {opened > 0 && <p className="line">Signal opened {opened} PDF{opened === 1 ? "" : "s"} whose descriptions gave no details.</p>}
         </div>

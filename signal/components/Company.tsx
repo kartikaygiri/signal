@@ -17,7 +17,7 @@ export default function Company({ name, code, ticker, sector, filings, days }: {
     <div className="page company">
       <header><div><h1>{name}</h1><p className="sub">{[sector, ticker && `BSE: ${ticker}`, code && `Code ${code}`].filter(Boolean).join(", ")}</p></div>
         {code && <Button variant="secondary" label={mine ? "Following" : "Follow"} aria-pressed={mine} onClick={() => follow(code)} />}</header>
-      {symbol && <div className="strip"><Widget kind="symbol-info" title={`${name} price and key figures`} height={130} config={{ symbol }} /></div>}
+      {symbol && <div className="strip"><Widget kind="symbol-info" title={`${name} price and key figures`} height={190} config={{ symbol }} /></div>}
       <div className={symbol ? "two" : ""}>
         <section className="panel"><h2>Filings</h2>
           {filings.length ? <ol className="past">{filings.map((f) => (

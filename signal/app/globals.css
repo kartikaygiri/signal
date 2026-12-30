@@ -9,6 +9,7 @@
 }
 :root[data-mode="dark"] { color-scheme: dark; }
 * { box-sizing: border-box; min-width: 0; }
+* { scrollbar-width: thin; scrollbar-color: var(--clay) transparent; }
 body { margin: 0; background: var(--gutter); color: var(--ink); overflow-x: clip; }
 /* The base theme swaps its own font back in on phones; keep ours. */
 [data-astryx-theme="signal"] { --font-family-body: "Archivo Variable", system-ui, sans-serif !important; --font-family-heading: "Archivo Variable", system-ui, sans-serif !important; }
@@ -74,7 +75,8 @@ body { margin: 0; background: var(--gutter); color: var(--ink); overflow-x: clip
 .quote::first-letter { text-transform: uppercase; } .quote { quotes: "“" "”"; background: var(--lift); padding: 9px 13px !important; border-radius: 3px; font-size: 14.5px !important; line-height: 1.45; overflow-wrap: anywhere; } .quote span { color: var(--quiet); white-space: nowrap; font-size: 13px; }
 .points > li { display: grid; gap: 6px; } .points > li > p { font-weight: 600; max-width: 62ch; } .headline { font-size: 19px !important; font-weight: 700; line-height: 1.25 !important; } .ai { justify-items: start; } .ai > * { max-width: 100%; }
 .question { display: flex; gap: 8px; width: 100%; } .question > :first-child { flex: 1; } .answer { display: grid; gap: 8px; } .in-drawer { padding: 8px 0 0; background: var(--paper); min-height: 100%; color: var(--ink); } .in-drawer > :first-child { margin-left: 10px; }
-.widget { width: 100%; background: var(--lift); border-radius: 3px; overflow: hidden; } .widget iframe { display: block; width: 100%; height: 100%; border: 0; color-scheme: light dark; } .credit { font-size: 13px !important; color: var(--quiet) !important; }
+/* TradingView's pages are "light" to the browser even when drawn dark. Without the same setting here it paints them on white. */
+.widget { width: 100%; background: var(--lift); border-radius: 3px; overflow: hidden; } .widget iframe { display: block; width: 100%; height: 100%; border: 0; color-scheme: light; } .credit { font-size: 13px !important; color: var(--quiet) !important; }
 
 /* ---- beside it ---- */
 .brief, .mini { padding: 13px 15px 15px; display: grid; gap: 9px; justify-items: start; } .panel > h2, .mini h2 { font-size: 17px; font-weight: 720; font-stretch: 106%; line-height: 1.2; letter-spacing: -0.01em; } .mini h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; width: 100%; } .mini h2 a { text-decoration: none; } .mini h2 a:hover { text-decoration: underline; } .mini h2 span { font-size: 13px; font-weight: 500; color: var(--quiet); font-stretch: 100%; letter-spacing: 0; }

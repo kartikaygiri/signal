@@ -1,4 +1,4 @@
-import { clean, saysNothing, sortFiling } from "./sort.ts";
+import { clean, findAmount, saysNothing, sortFiling } from "./sort.ts";
 import type { Digest } from "./types.ts";
 
 const tidy = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -91,6 +91,30 @@ export function findGist(pages: string[]): string | undefined {
   }
 }
 
+const SIZE = /\b(?:broad(?: commercial)? consideration|size of the (?:order|contract|project)|(?:order|contract|project|loi|estimated) value|value of the (?:order|contract|project)|total (?:order )?consideration)/i;
+const WORTH = /\b(?:order|contract|project|loi|letter of (?:intent|award|acceptance))\b.{0,220}?\b(?:worth|value|valued at|valuing|amounting to|aggregating|for an? (?:amount|sum) of|consideration)\b/i;
+const OTHER_MONEY = /order book|turnover|revenue|penalt|demand|\btax demand|paid[- ]up|earnest money|bank guarantee/i;
+/** "INR 7,63,09,876/-" or "Rs. 116 Cr" after the words that name an order's size. */
+const rupees = (t: string): string | undefined => {
+  const m = t.match(/(?:\brs\.?|\binr|₹)\s*(\d[\d,]*(?:\.\d+)?)\s*(?:\/[-‐–]\s*)?([a-z]*)/i);
+  if (!m) return;
+  if (/^(cr|la|mil|bil)/i.test(m[2])) return findAmount(m[0] + (t.slice(m.index! + m[0].length).match(/^\.?/)?.[0] ?? ""));
+  const n = Number(m[1].replace(/,/g, ""));
+  if (n < 1e5) return;
+  return n >= 1e7 ? `₹${(n / 1e7).toLocaleString("en-IN", { maximumFractionDigits: 2 })} crore` : `₹${(n / 1e5).toLocaleString("en-IN", { maximumFractionDigits: 2 })} lakh`;
+};
+
+/** What an order is worth, read from the form SEBI asks for or from the letter. */
+export function findOrderValue(pages: string[]): string | undefined {
+  const paras = pages.slice(0, 6).flatMap(paragraphs);
+  for (const rule of [SIZE, WORTH]) for (const p of paras) for (const s of sentences(p)) {
+    const m = s.match(rule);
+    if (!m || OTHER_MONEY.test(s)) continue;
+    const got = rupees(s.slice(m.index! + (rule === SIZE ? m[0].length : 0)));
+    if (got) return got;
+  }
+}
+
 const THIN = /^(news|media|press)?\s*(clarification|item|report|release|update|intimation|disclosure)s?\.?$/i;
 
 export function digest(id: string, pages: string[], company = ""): Digest {
@@ -103,6 +127,8 @@ export function digest(id: string, pages: string[], company = ""): Digest {
     out.subject = subject;
     const { kind } = sortFiling(gist ?? found!);
     if (kind !== "unsorted" && kind !== "other") out.kind = kind;
+    const amount = kind === "order" ? findOrderValue(pages) ?? findAmount(subject) : undefined;
+    if (amount) out.amount = amount;
   }
   return out;
 }

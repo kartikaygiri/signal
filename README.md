@@ -13,12 +13,12 @@ Companies listed on BSE send in thousands of notices a day. On 29 December 2026 
 ## What it does
 
 - **The desk.** Today's filings, refreshed every five minutes, sorted into groups such as Order won, Trouble, Deal and Payout.
-- **Opens the vague ones.** When a description says nothing, Signal opens the PDF, finds what the letter says and sorts it again.
+- **Opens the vague ones.** When a description says nothing, Signal opens the PDF, finds what the letter says and sorts it again. It also opens order notices that leave out the value, and reads the value from the form inside.
 - **Shows the lines that matter.** For any filing you open, it picks out the sentences with a figure or a decision, in the company's own words, with the page number.
 - **Explains with AI, if you want it.** Gemini can explain a filing, answer a question about it, or sum up the day. [How that is kept honest](#how-the-ai-is-kept-honest) is below.
 - **Trackers.** Orders, trouble, payouts, big holders, deals, fund raising, credit ratings and people, across every day Signal has kept. Filter by sector and save as CSV.
 - **Company pages.** Price chart, company figures and past filings for about 4,400 companies.
-- **Market and calendar.** A map of the SENSEX, indices, the rupee, coming board meetings and India's economic releases.
+- **Market and calendar.** A map of the SENSEX, the rupee, commodities, coming board meetings and India's economic releases.
 - **Quick to drive.** Press `/` to jump to any company or page, and `J` and `K` to move through filings. It has a day and a night look.
 
 ![The same desk at night](docs/night.png)
@@ -46,7 +46,7 @@ This catches made-up quotes and figures. It can't catch every misreading, so the
 | File | Job |
 |---|---|
 | [`lib/feed.ts`](signal/lib/feed.ts), [`lib/sort.ts`](signal/lib/sort.ts) | Turn BSE's feed into filings and sort them |
-| [`lib/opened.ts`](signal/lib/opened.ts), [`lib/digest.ts`](signal/lib/digest.ts) | Open PDFs and pick out the subject and key lines |
+| [`lib/opened.ts`](signal/lib/opened.ts), [`lib/digest.ts`](signal/lib/digest.ts) | Open PDFs and pick out the subject, key lines and order values |
 | [`lib/insight.ts`](signal/lib/insight.ts) | Ask Gemini, then check every quote and figure |
 | [`history/`](history) | One file a day, saved by [a nightly job](.github/workflows/keep-day.yml). There is no database |
 | [`theme/signalTheme.ts`](signal/theme/signalTheme.ts) | The look, built on [Astryx](https://github.com/meta/astryx), Meta's open-source design system |
