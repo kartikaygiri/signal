@@ -95,6 +95,14 @@ export function findGist(pages: string[]): string | undefined {
   if (item) return `Clarification on a news report: “${item[1].trim()}”`;
   const title = text.match(/\b(?:titled|captioned|headed)\s*[-:]?\s*[“"]([^”"]{15,250})[”"]/i);
   if (title) return title[1].trim();
+  // A press release without a title in the letter still has a headline on its own first page.
+  if (/press release|media release/i.test(text.slice(0, 2500))) for (const p of pages.slice(1, 3)) {
+    const head = paragraphs(p).find((x) => x.length > 25 && x.length < 220 && !/^(press|media) (release|statement)|^\W|p ?a ?g ?e\b|^annexure|^\d|cin\b|@|www\.|limited$|\bltd\.?$|(regd|registered|corporate) office/i.test(x));
+    if (head) return head;
+  }
+  // "The Board approved the following" is followed by a numbered list. Its first item is the news.
+  const list = pages.slice(0, 2).flatMap(paragraphs), at = list.findIndex((x) => /(approved|considered|transacted)\b.{0,90}\bfollowing\b|\binter[- ]?alia,?:?$/i.test(x)), one = at < 0 ? undefined : list.slice(at, at + 4).find((x) => /^\(?(1|i|a)[.)]\s*\S/i.test(x));
+  if (one && one.length > 25) return one.replace(/^\(?\w[.)]\s*/, "").replace(/\s*\(DIN[^)]*\)/gi, "").replace(/^[a-z]/, (c) => c.toUpperCase());
   // SEBI's own form for letters from tax officers and other authorities has a line for what came in.
   const from = text.match(/type of communication received[\s:]+(.{6,200}?)\s+(?:\(?\d{1,2}[.)]?\s+)?(?:date of receipt|page \d)/i);
   if (from) return `${from[1].replace(/\s*\([^)]*\)|\s*bearing din.*$/gi, "")}${/received/i.test(from[1]) ? "" : " received"}`;
@@ -137,7 +145,7 @@ export function digest(id: string, pages: string[], company = ""): Digest {
   const all = pages.join("\n"), scanned = all.replace(/\s/g, "").length < 60 * Math.max(1, Math.min(pages.length, 3));
   if (scanned) return { id, pages: pages.length, scanned, lines: [] };
   const found = pages.slice(0, 3).map(findSubject).find(Boolean), line = found && clean(found);
-  const vague = !line || THIN.test(line) || saysNothing(line, company), gist = vague ? findGist(pages) : undefined;
+  const vague = !line || THIN.test(line) || saysNothing(line.replace(/(press|media) release/gi, ""), company), gist = vague ? findGist(pages) : undefined;
   const subject = (gist && cut(gist, 230)) || line, out: Digest = { id, pages: pages.length, scanned, lines: keyLines(pages, subject) };
   if (subject) {
     out.subject = subject;

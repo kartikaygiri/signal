@@ -95,6 +95,21 @@ test("words that only look like trouble don't make a filing trouble", () => {
   assert.equal(kind("Closure of one manufacturing unit of the Company"), "trouble");
   assert.equal(kind("Press Release."), "unsorted"); assert.equal(kind("Press release on a new plant in Pune"), "business");
 });
+test("small words that change the group", () => {
+  const kind = (t: string) => sortFiling(t, "ABC Ltd").kind;
+  assert.equal(kind("Appointment of Registrar to an Issue and Share Transfer Agent of the Company"), "routine");
+  assert.equal(kind("Drop off of proceedings under section 73 of GST Act"), "business");
+  assert.equal(kind("Announcement under Regulation 30 Part A - Clause 20 - SEBI Administrative Warning"), "trouble");
+  assert.equal(kind("Purchase of immovable property from Promoter/Promoter Group and Non-Promoters."), "deal");
+  assert.equal(kind("Mr. X, SMP of the Company will be superannauated from the service of the company"), "people");
+  assert.equal(kind("Purchase of 5,000 equity shares by promoter"), "stake");
+});
+test("a press release and a board outcome are named by what they say", () => {
+  const release = digest("x", ["Security Code: 532508\n\nSub.: Press Release\n\nDear Sir(s),\n\nWe are enclosing herewith a copy of Press Release being issued by the Company today.", "Press Release\n\n\n1 | P a g e\n\n\nABC supplies material to the first stainless steel foot overbridge\n\n\n• ABC was the sole supplier."]);
+  assert.equal(release.subject, "ABC supplies material to the first stainless steel foot overbridge");
+  const board = sent("Sub: Outcome of the Board Meeting\n\nThe Board of Directors of the Company, at its meeting held on December 29, 2026, inter\nalia, considered and approved the following\n\n1. Appointment of Mr. D Kumar (DIN: - 00133410.) as non-executive director of the company with effect from December 29, 2026.\n\n2. Closure of a unit.");
+  assert.match(board.subject!, /^Appointment of Mr\. D Kumar as non-executive director/); assert.equal(board.kind, "people");
+});
 test("pledge notices are about holdings, not deals", () => assert.deepEqual(sortFiling("Exchange has received Disclosure under Regulation 31(1) and 31(2) of SEBI (Substantial Acquisition of Shares & Takeovers) Regulations, 2011 on December 30, 2026 for A Kumar"), { kind: "stake", text: "A Kumar reported a change in pledged shares" }));
 test("two order values in one notice aren't cut down to the first", () => {
   assert.equal(findAmount("export order of INR 96.96 crores and domestic order of Rs. 54.85 crores", true), undefined);
