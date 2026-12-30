@@ -3,6 +3,8 @@ import https from "node:https";
 import { cache } from "react";
 import { createGunzip } from "node:zlib";
 import { readAnnouncements, readSensex } from "./feed.ts";
+import { openVague } from "./opened.ts";
+import { place } from "./listing.ts";
 import type { Snapshot } from "./types.ts";
 
 // BSE's public RSS feeds: https://www.bseindia.com/rss-feed
@@ -28,16 +30,22 @@ function read(url: string): Promise<string> {
   });
 }
 
+const placed = (s: Snapshot): Snapshot => ({ ...s, filings: s.filings.map(place) });
+
 async function load(): Promise<Snapshot> {
+  if (process.env.SIGNAL_SAMPLE_JSON) {
+    const { readFile } = await import("node:fs/promises");
+    return placed(JSON.parse(await readFile(process.env.SIGNAL_SAMPLE_JSON, "utf8")));
+  }
   if (process.env.SIGNAL_SAMPLE_DIR) {
     // For working offline: point this at a folder holding saved copies of the two feeds.
     const { readFile } = await import("node:fs/promises");
     const at = (f: string) => readFile(`${process.env.SIGNAL_SAMPLE_DIR}/${f}`, "utf8");
-    return { ...readAnnouncements(await at("announcements.xml")), sensex: readSensex(await at("sensexrss.xml")) };
+    return placed({ ...readAnnouncements(await at("announcements.xml")), sensex: readSensex(await at("sensexrss.xml")) });
   }
   const [filings, index] = await Promise.all([read(ANNOUNCEMENTS), read(SENSEX).catch(() => "")]);
   if (!filings.includes("<rss")) throw new Error("BSE's answer wasn't a feed");
-  return { ...readAnnouncements(filings), sensex: index ? readSensex(index) : null };
+  return openVague(placed({ ...readAnnouncements(filings), sensex: index ? readSensex(index) : null }));
 }
 
 /**

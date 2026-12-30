@@ -48,7 +48,7 @@ export function readAnnouncements(xml: string): Omit<Snapshot, "sensex"> {
       code, company, kind: sorted.kind, text: sorted.text, at: t.at, link,
     };
     if (sorted.meets) f.meets = sorted.meets;
-    const amount = sorted.kind === "routine" || sorted.kind === "unsorted" ? undefined : findAmount(raw);
+    const amount = sorted.kind === "routine" || sorted.kind === "unsorted" ? undefined : findAmount(raw, sorted.kind === "order");
     if (amount) f.amount = amount;
     // The feed is newest first. Repeats from one company about one thing fold into the newest.
     const key = f.kind === "unsorted" || f.kind === "other" ? f.id : `${code}|${f.kind}|${f.kind === "stake" || f.kind === "date" ? f.text.toLowerCase() : ""}`;

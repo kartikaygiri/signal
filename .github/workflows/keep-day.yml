@@ -1,0 +1,26 @@
+name: Keep the day
+# BSE's feed starts again at midnight, so each day is saved shortly before.
+on:
+  schedule:
+    - cron: "10 18 * * *" # 11:40 pm in India
+    - cron: "30 14 * * *" # 8 pm, in case the late run is delayed past midnight
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: keep-day
+jobs:
+  keep:
+    if: github.repository == 'kartikaygiri/signal'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node signal/scripts/keep-day.mjs
+      - run: |
+          git add history
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Keep filings from $(node -p "JSON.parse(require('fs').readFileSync('history/index.json','utf8')).at(-1)")"
+          git push
