@@ -5,6 +5,7 @@ import "@astryxdesign/core/astryx.css";
 import "@/theme/signal.css";
 import "./globals.css";
 import Shell from "@/components/Shell";
+import { aiOn } from "@/lib/ai";
 
 const title = "Signal: Indian company filings, explained";
 const description = "A free, open-source desk for the Indian market. It reads every notice sent to the Bombay Stock Exchange, sets the paperwork aside and says in plain words what the rest is about.";
@@ -19,7 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en-IN" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: first }} /></head>
-      <body><Shell>{children}</Shell></body>
+      <body><Shell shared={aiOn()}>{children}</Shell></body>
     </html>
   );
 }

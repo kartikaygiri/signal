@@ -1,7 +1,7 @@
 import type { Filing } from "./types.ts";
 import list from "../data/listing.json" with { type: "json" };
 
-/** 3 large, 2 mid, 1 small or tiny, 0 not known */
+/** By market value on BSE: 3 for the 100 largest, 2 for the next 400, 1 for the rest, 0 not known */
 export type Size = 0 | 1 | 2 | 3;
 export type Listed = { ticker: string; name: string; sector: string; size: Size };
 
@@ -16,7 +16,7 @@ const tickers = new Map(rows.map((r) => [r[0], r]));
 
 export const byName = (name: string) => { const r = names.get(plain(name)); return r && make(r); };
 export const byTicker = (t: string) => { const r = tickers.get(t.toUpperCase()); return r && make(r); };
-export const everyone = () => rows.map((r) => [r[0], r[1], r[2]] as const);
+export const everyone = () => rows.map((r) => [r[0], r[1], r[2], r[3]] as const);
 export const SECTORS = list.sectors;
 
 /** Adds the ticker, sector and size where the open company list knows them. */

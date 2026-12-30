@@ -3,11 +3,13 @@ import assert from "node:assert/strict";
 import { digest, findOrderValue, fixLetters, mend, findSubject, keyLines } from "../lib/digest.ts";
 import { checkAnswer, checkBrief, checkReading, isBacked, pageOf } from "../lib/insight.ts";
 import { byName, byTicker, plain } from "../lib/listing.ts";
-import { session } from "../lib/market.ts";
+import { isLate, session } from "../lib/market.ts";
 import { inCrore, sayCrore } from "../lib/money.ts";
 import { findAmount, sortFiling } from "../lib/sort.ts";
 import { reread, withPdf } from "../lib/reread.ts";
 import type { Filing } from "../lib/types.ts";
+
+const item = (id: string, more: Partial<Filing>): Filing => ({ id, code: "500001", company: "ABC Ltd", kind: "order", text: "Receipt of Order", at: 600, link: "x", ...more });
 
 // A made-up covering letter in the layout companies use.
 const letter = `ABC/SEC/2026-27/88
@@ -98,7 +100,26 @@ test("two order values in one notice aren't cut down to the first", () => {
   assert.equal(findAmount("export order of INR 96.96 crores and domestic order of Rs. 54.85 crores", true), undefined);
   assert.equal(findAmount("order worth Rs. 532 crore", true), "₹532 crore");
 });
-const item = (id: string, more: Partial<Filing>): Filing => ({ id, code: "500001", company: "ABC Ltd", kind: "order", text: "Receipt of Order", at: 600, link: "x", ...more });
+test("a figure in the wrong size is refused, a rounded one is fine", () => {
+  assert.ok(!isBacked("The order is worth ₹12 crore.", "an order worth Rs. 12 lakh"));
+  assert.ok(isBacked("The order is worth ₹7.63 crore.", "Contract Value INR 7,63,09,876/-"));
+  assert.ok(isBacked("The penalty is ₹12.18 lakh.", "aggregate to Rs. 12,18,278, with no interest"));
+  assert.ok(!isBacked("It starts on the 25th.", "with effect from January 1, 2027"));
+  assert.ok(!isBacked("The rating was downgraded.", "ICRA has upgraded the long-term rating"));
+});
+test("a notice with two orders doesn't show one amount", () => {
+  const two = item("a", { text: "Received export order (INR 96.96 crores) and domestic order of Rs. 54.85 crores" });
+  assert.equal(withPdf(two, { subject: "Receipt of orders", kind: "order", amount: "₹96.96 crore" }), null);
+});
+test("a silent feed is noticed during the working day only", () => {
+  const now = { day: "2026-12-30", min: 800, weekend: false };
+  assert.ok(isLate("2026-12-30", 770, now)); assert.ok(!isLate("2026-12-30", 790, now));
+  assert.ok(!isLate("2026-12-30", 1100, { ...now, min: 1380 })); assert.ok(!isLate("2026-12-29", 1100, now)); assert.ok(!isLate("2026-12-30", 100, { ...now, weekend: true }));
+});
+test("the company list knows the large companies and their order", () => {
+  for (const n of ["Mahindra & Mahindra Ltd", "Bajaj Housing Finance Ltd", "ITC Hotels Ltd", "Meesho Ltd", "Reliance Industries Ltd", "Siemens Energy India Ltd"]) assert.ok((byName(n)?.size ?? 0) >= 2, n);
+  assert.equal(byName("Mahindra & Mahindra Ltd")!.ticker, "M&M"); assert.equal(byTicker("RELIANCE")!.size, 3);
+});
 test("an order that is really a tax demand moves to Trouble", () => {
   assert.equal(withPdf(item("a", {}), { subject: "GST demand order received", kind: "trouble" })!.kind, "trouble");
   assert.equal(withPdf(item("a", {}), { subject: "Receipt of order", kind: "order", amount: "₹7.63 crore" })!.amount, "₹7.63 crore");

@@ -39,9 +39,11 @@ export const sayDate = (iso: string) => {
 };
 
 /** Finds "Rs. 532 crore" or "INR 3400 Crores" and writes it one way. */
+/** How many different rupee amounts a description gives. */
+export const amounts = (t: string) => new Set([...t.matchAll(/(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d+)?)\s*(?:\/-\s*)?(?:cr|la[kc]|million|billion)/gi)].map((x) => x[1])).size;
 export function findAmount(t: string, only = false): string | undefined {
-  // Two orders in one notice: showing the first amount would understate it, so the PDF is read for a total instead.
-  if (only && new Set([...t.matchAll(/(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d+)?)\s*(?:\/-\s*)?(?:cr|la[kc]|million|billion)/gi)].map((x) => x[1])).size > 1) return;
+  // Two orders in one notice: showing the first amount would understate it.
+  if (only && amounts(t) > 1) return;
   const m = t.match(/(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d+)?)\s*(?:\/-\s*)?(crores?|crs?\.?|lakhs?|lacs?|million|billion)\b/i);
   if (!m) return;
   const n = Number(m[1].replace(/,/g, ""));

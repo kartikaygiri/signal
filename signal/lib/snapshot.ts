@@ -30,6 +30,14 @@ function read(url: string): Promise<string> {
   });
 }
 
+let last: { built: string; feed: Omit<Snapshot, "sensex"> } | null = null;
+/** BSE often answers with the same feed twice. Reading 8,000 notices again would only burn time. */
+function parse(xml: string) {
+  const built = xml.match(/<lastBuildDate>(.*?)</)?.[1] ?? "";
+  if (!built || last?.built !== built) last = { built, feed: readAnnouncements(xml) };
+  return last.feed;
+}
+
 const placed = (s: Snapshot): Snapshot => ({ ...s, filings: s.filings.map(place) });
 
 async function load(): Promise<Snapshot> {
@@ -45,7 +53,7 @@ async function load(): Promise<Snapshot> {
   }
   const [filings, index] = await Promise.all([read(ANNOUNCEMENTS), read(SENSEX).catch(() => "")]);
   if (!filings.includes("<rss")) throw new Error("BSE's answer wasn't a feed");
-  return openVague(placed({ ...readAnnouncements(filings), sensex: index ? readSensex(index) : null }));
+  return openVague(placed({ ...parse(filings), sensex: index ? readSensex(index) : null }));
 }
 
 /**

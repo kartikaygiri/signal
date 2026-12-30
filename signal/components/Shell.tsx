@@ -17,6 +17,8 @@ import Commands from "./Commands";
 type Desk = {
   mode: Mode; ready: boolean; flip: () => void;
   followed: string[]; follow: (code: string) => void;
+  /** Signal has its own AI key on the server, so a visitor needs none */
+  shared: boolean;
   aiKey: string; model: string; saveAi: (key: string, model: string) => void; openAi: () => void;
 };
 const Ctx = createContext<Desk | null>(null);
@@ -27,7 +29,7 @@ const kept = (k: string) => { try { return localStorage.getItem(k); } catch { re
 
 const PAGES = [["/", "Desk"], ["/market", "Market"], ["/track/orders", "Trackers"], ["/dates", "Calendar"]] as const;
 
-export default function Shell({ children }: { children: React.ReactNode }) {
+export default function Shell({ shared, children }: { shared: boolean; children: React.ReactNode }) {
   const here = usePathname(), router = useRouter();
   const [mode, setMode] = useState<Mode>("light"), [ready, setReady] = useState(false);
   const [followed, setFollowed] = useState<string[]>([]);
@@ -52,7 +54,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const follow = useCallback((code: string) => setFollowed((was) => { const n = was.includes(code) ? was.filter((c) => c !== code) : [...was, code]; keep("signal.follow", JSON.stringify(n)); return n; }), []);
   const saveAi = useCallback((key: string, model: string) => { setAi({ key, model }); keep("signal.ai", key ? JSON.stringify({ key, model }) : null); }, []);
   const openAi = useCallback(() => setAiOpen(true), []);
-  const value = useMemo(() => ({ mode, ready, flip, followed, follow, aiKey: ai.key, model: ai.model, saveAi, openAi }), [mode, ready, flip, followed, follow, ai, saveAi, openAi]);
+  const value = useMemo(() => ({ mode, ready, flip, followed, follow, shared, aiKey: ai.key, model: ai.model, saveAi, openAi }), [mode, ready, flip, followed, follow, shared, ai, saveAi, openAi]);
 
   useHotkeys([{ keys: "/", onPress: () => setCmd(true) }, { keys: "mod+k", onPress: () => setCmd(true), allowInInputs: true }]);
 
@@ -71,13 +73,13 @@ export default function Shell({ children }: { children: React.ReactNode }) {
             <p className="now">{now && <><b>{clock(now.min)}</b> <span>{session(now)}</span></>}</p>
             <div className="bar-end">
               <Button variant="ghost" size="sm" label={mode === "dark" ? "Day" : "Night"} onClick={flip} />
-              <Button variant="ghost" size="sm" label={ai.key ? "AI on" : "Set up AI"} onClick={openAi} />
+              <Button variant="ghost" size="sm" label={ai.key || shared ? "AI on" : "Set up AI"} onClick={openAi} />
             </div>
           </header>
           <main id="main">{children}</main>
           <footer>
             <p>Signal explains filings; it doesn&apos;t judge them. It gives no advice, ratings or targets, and it isn&apos;t registered with SEBI or connected to BSE. It can put a filing in the wrong group, so read the filing itself before you act on it.</p>
-            <p>Filings and the SENSEX: <a href="https://www.bseindia.com/rss-feed">BSE&apos;s public feeds</a>. Prices, charts and company figures: <a href="https://in.tradingview.com/" rel="noopener nofollow">TradingView</a>. Sectors: <a href="https://github.com/JerBouma/FinanceDatabase">FinanceDatabase</a>. Built by <a href="https://www.linkedin.com/in/kartikay-giri-144663262">Kartikay Giri</a>. <a href="https://github.com/kartikaygiri/signal">Open source</a>.</p>
+            <p>Filings and the SENSEX: <a href="https://www.bseindia.com/rss-feed">BSE&apos;s public feeds</a>. Prices, charts and company figures: <a href="https://in.tradingview.com/" rel="noopener nofollow">TradingView</a>. Company list: <a href="https://www.bseindia.com/corporates/List_Scrips.html" rel="noopener">BSE</a>. Sectors: <a href="https://github.com/JerBouma/FinanceDatabase">FinanceDatabase</a>. Built by <a href="https://www.linkedin.com/in/kartikay-giri-144663262">Kartikay Giri</a>. <a href="https://github.com/kartikaygiri/signal">Open source</a>.</p>
           </footer>
         </div>
         <Commands isOpen={cmd} onOpenChange={setCmd} go={(to) => { if (to === "!night") flip(); else if (to === "!ai") openAi(); else router.push(to); }} />
