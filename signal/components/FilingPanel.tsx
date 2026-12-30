@@ -23,7 +23,7 @@ function getDoc(id: string): Promise<Doc> {
 }
 const readings = new Map<string, Reading>();
 
-const Quote = ({ text, page }: { text: string; page: number }) => <p className="quote"><q>{text}</q> <span>Page {page}</span></p>;
+const Quote = ({ text, page }: { text: string; page: number }) => <p className="quote"><q>{text.charAt(0).toUpperCase() + text.slice(1)}</q> <span>Page {page}</span></p>;
 
 function Ai({ f, pages }: { f: Filing; pages: string[] }) {
   const { aiKey, model, openAi } = useDesk();

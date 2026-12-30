@@ -5,6 +5,7 @@ import { checkAnswer, checkBrief, checkReading, isBacked, pageOf } from "../lib/
 import { byName, byTicker, plain } from "../lib/listing.ts";
 import { session } from "../lib/market.ts";
 import { inCrore, sayCrore } from "../lib/money.ts";
+import { findAmount, sortFiling } from "../lib/sort.ts";
 import { reread, withPdf } from "../lib/reread.ts";
 import type { Filing } from "../lib/types.ts";
 
@@ -83,6 +84,19 @@ test("a scan with one word to a line still gives its subject", () => {
   const d = digest("x", [mend(words.split(" ").join("\n\n"))]);
   assert.equal(d.kind, "routine"); assert.match(d.subject!, /CLOSURE OF TRADING WINDOW/);
   assert.equal(mend(letter), letter);
+});
+test("words that only look like trouble don't make a filing trouble", () => {
+  const kind = (t: string) => sortFiling(t, "ABC Ltd").kind;
+  assert.equal(kind("Received export order from North America amounted to USD 10.35 million (INR 96.96 crores) and domestic order amounted to Rs. 54.85 crores (including GST)"), "order");
+  assert.equal(kind("Mr. A Kumar has resigned as Chairman and Non Executive Director of the Company with effect from Closure of Business hours of December 29, 2026"), "people");
+  assert.equal(kind("Disclosure w.r.t. Order passed by GST Authority"), "trouble");
+  assert.equal(kind("Closure of one manufacturing unit of the Company"), "trouble");
+  assert.equal(kind("Press Release."), "unsorted"); assert.equal(kind("Press release on a new plant in Pune"), "business");
+});
+test("pledge notices are about holdings, not deals", () => assert.deepEqual(sortFiling("Exchange has received Disclosure under Regulation 31(1) and 31(2) of SEBI (Substantial Acquisition of Shares & Takeovers) Regulations, 2011 on December 30, 2026 for A Kumar"), { kind: "stake", text: "A Kumar reported a change in pledged shares" }));
+test("two order values in one notice aren't cut down to the first", () => {
+  assert.equal(findAmount("export order of INR 96.96 crores and domestic order of Rs. 54.85 crores", true), undefined);
+  assert.equal(findAmount("order worth Rs. 532 crore", true), "₹532 crore");
 });
 const item = (id: string, more: Partial<Filing>): Filing => ({ id, code: "500001", company: "ABC Ltd", kind: "order", text: "Receipt of Order", at: 600, link: "x", ...more });
 test("an order that is really a tax demand moves to Trouble", () => {
