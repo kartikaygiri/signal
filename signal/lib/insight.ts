@@ -1,4 +1,4 @@
-/* AI reading of a filing. It runs in the visitor's browser with the visitor's own Gemini key: the key goes to Google and nowhere else.
+/* AI reading of a filing. The same code runs on Signal's server with Signal's key, or in a visitor's browser with their own key.
    Nothing the model says is shown unless its quote is found in the document. */
 import type { Filing } from "./types.ts";
 
@@ -23,8 +23,6 @@ Return JSON only.`;
 
 const flat = (s: string) => s.toLowerCase().replace(/[‘’`]/g, "'").replace(/[“”]/g, '"').replace(/[^a-z0-9₹%.]+/g, " ").replace(/\.(?!\d)/g, " ").replace(/\s+/g, " ").trim();
 const squash = (s: string) => flat(s).replace(/ /g, "");
-/** Every figure in a sentence, without commas, so 1,200 and 1200 agree. */
-const figures = (s: string) => (s.replace(/(\d),(?=\d)/g, "$1").match(/\d+(?:\.\d+)?/g) ?? []).map((n) => String(Number(n)));
 const ADVICE = /\b(you|investors?|shareholders?) (should|must|may want to|could consider)\b|\b(strong|good|bad) (buy|sell)\b|\b(target price|price target|undervalued|overvalued|bullish|bearish|multibagger|good time to)\b/i;
 
 /** The page a quote is on, or 0. Spaces are ignored because PDFs often break words. */
@@ -36,10 +34,16 @@ export function pageOf(quote: string, pages: string[]): number {
   for (let k = 0; k + 1 < pages.length; k++) if (squash(pages[k] + " " + pages[k + 1]).includes(q)) return k + 1;
   return 0;
 }
-/** A sentence passes if each figure in it is in the words it rests on and it gives no advice. */
+const UNIT = { crore: 1e7, cr: 1e7, lakh: 1e5, lac: 1e5, million: 1e6, mn: 1e6, billion: 1e9, bn: 1e9 } as Record<string, number>;
+/** Figures with what they are worth once "crore" or "lakh" is counted, so "12 crore" can't stand in for "12 lakh". */
+const sums = (s: string) => [...s.replace(/(\d),(?=\d)/g, "$1").matchAll(/(\d+(?:\.\d+)?)(?:\s*(crore|cr|lakh|lac|million|mn|billion|bn)s?\b)?/gi)].map((m) => ({ n: String(Number(m[1])), unit: m[2]?.toLowerCase(), worth: Number(m[1]) * (UNIT[m[2]?.toLowerCase()] ?? 1) }));
+/** Words that turn a sentence round. The quote has to say them too. */
+const TURNS = ["upgrad", "downgrad", "default", "fraud", "insolv", "resign", "bankrupt"];
+/** A sentence passes if each figure in it is in the words it rests on, in the same size, and it gives no advice. */
 export const isBacked = (says: string, source: string) => {
-  const have = new Set(figures(source));
-  return !ADVICE.test(says) && figures(says).every((n) => have.has(n));
+  const have = sums(source), low = source.toLowerCase();
+  const backed = (x: (typeof have)[number]) => have.some((h) => (x.unit ? Math.abs(h.worth - x.worth) <= x.worth * 0.006 : h.n === x.n));
+  return !ADVICE.test(says) && sums(says).every(backed) && TURNS.every((w) => !says.toLowerCase().includes(w) || low.includes(w));
 };
 
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
@@ -80,39 +84,45 @@ export function checkBrief(raw: string, filings: Filing[]): Brief {
 const LONG = 90_000;
 const paged = (pages: string[]) => pages.map((p, i) => `[page ${i + 1}]\n${p}`).join("\n\n").slice(0, LONG);
 
-type Part = { text: string } | { inline_data: { mime_type: string; data: string } };
-async function call(key: string, model: string, parts: Part[], signal?: AbortSignal): Promise<string> {
+/** Sends a question to a model and gives back its answer. */
+export type Run = (ask: string, signal?: AbortSignal) => Promise<string>;
+export class AiError extends Error {
+  status: number;
+  constructor(message: string, status = 0) { super(message); this.status = status; }
+}
+export const gemini = (key: string, model: string): Run => async (ask, signal) => {
   let r: Response;
   try {
     r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: "POST", signal, referrerPolicy: "no-referrer",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({ system_instruction: { parts: [{ text: RULES }] }, contents: [{ role: "user", parts }], generationConfig: { temperature: 0, responseMimeType: "application/json" } }),
+      body: JSON.stringify({ system_instruction: { parts: [{ text: RULES }] }, contents: [{ role: "user", parts: [{ text: ask }] }], generationConfig: { temperature: 0, responseMimeType: "application/json" } }),
     });
-  } catch (e) { if ((e as Error).name === "AbortError") throw e; throw new Error("Couldn't reach Google. Check your connection."); }
+  } catch (e) { if ((e as Error).name === "AbortError") throw e; throw new AiError("Couldn't reach Google. Check your connection."); }
   const body = await r.json().catch(() => null);
   if (!r.ok) {
     const why = String(body?.error?.message ?? "");
-    if (/api key/i.test(why) || r.status === 401 || r.status === 403) throw new Error("Google didn't accept the key. Check it in AI settings.");
-    if (r.status === 429) throw new Error("Your free Gemini limit is used up for now. Try again in a minute, or tomorrow.");
-    if (r.status === 404) throw new Error("That Gemini model isn't available to your key. Pick the other one in AI settings.");
-    throw new Error(`Google answered with an error (${r.status}). Try again.`);
+    if (/api key/i.test(why) || r.status === 401 || r.status === 403) throw new AiError("Google didn't accept the key. Check it in AI settings.", 401);
+    if (r.status === 429) throw new AiError("Your free Gemini limit is used up for now. Try again in a minute, or tomorrow.", 429);
+    if (r.status === 404) throw new AiError("That Gemini model isn't available to your key. Pick the other one in AI settings.", 404);
+    throw new AiError(`Google answered with an error (${r.status}). Try again.`, r.status);
   }
   const out = (body?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
   if (!out) throw new Error("Gemini sent back an empty answer. Try again.");
   return out;
-}
+};
 
-export async function readFiling(key: string, model: string, f: Filing, pages: string[], signal?: AbortSignal) {
-  const ask = `Company: ${f.company}\nReturn {"headline":"what happened, under 16 words","points":[{"says":"one plain sentence","quote":"exact words from the filing"}],"unsaid":"one thing a reader would want to know that the filing leaves out, or empty"}. Give 2 to 5 points, the most important first.\n\nFILING:\n${paged(pages)}`;
-  return checkReading(await call(key, model, [{ text: ask }], signal), pages);
+export async function readFiling(run: Run, company: string, pages: string[], signal?: AbortSignal) {
+  const ask = `Company: ${company}\nReturn {"headline":"what happened, under 16 words","points":[{"says":"one plain sentence","quote":"exact words from the filing"}],"unsaid":"one thing a reader would want to know that the filing leaves out, or empty"}. Give 2 to 5 points, the most important first.\n\nFILING:\n${paged(pages)}`;
+  return checkReading(await run(ask, signal), pages);
 }
-export async function askFiling(key: string, model: string, question: string, f: Filing, pages: string[], signal?: AbortSignal) {
-  const ask = `Company: ${f.company}\nQuestion from the reader: ${question.slice(0, 300)}\nReturn {"found":true or false,"answer":"at most 3 plain sentences","quote":"exact words from the filing that prove it"}. If the filing doesn't answer it, or it asks for advice, set found to false.\n\nFILING:\n${paged(pages)}`;
-  return checkAnswer(await call(key, model, [{ text: ask }], signal), pages);
+export async function askFiling(run: Run, question: string, company: string, pages: string[], signal?: AbortSignal) {
+  const ask = `Company: ${company}\nQuestion from the reader: ${question.slice(0, 300)}\nReturn {"found":true or false,"answer":"at most 3 plain sentences","quote":"exact words from the filing that prove it"}. If the filing doesn't answer it, or it asks for advice, set found to false.\n\nFILING:\n${paged(pages)}`;
+  return checkAnswer(await run(ask, signal), pages);
 }
-export async function briefDay(key: string, model: string, filings: Filing[], signal?: AbortSignal) {
-  const list = filings.slice(0, 160);
-  const ask = `These are today's one-line filings. Return {"lines":[{"says":"one plain sentence","refs":[numbers of the filings it is about]}]}. Give 4 to 6 lines on the most concrete events: large amounts, missed payments, deals, plants opened or closed. Name the companies. Use only the figures shown. Don't count filings.\n\n${list.map((f, i) => `${i + 1}. [${f.kind}] ${f.company}: ${f.text}${f.amount ? ` (${f.amount})` : ""}`).join("\n")}`;
-  return checkBrief(await call(key, model, [{ text: ask }], signal), list);
+export async function briefDay(run: Run, filings: Filing[], signal?: AbortSignal) {
+  // The largest companies come first, so they are in the list even on a very busy day.
+  const list = [...filings].sort((a, b) => (b.size ?? 0) - (a.size ?? 0)).slice(0, 160);
+  const ask = `These are today's one-line filings. Return {"lines":[{"says":"one plain sentence","refs":[numbers of the filings it is about]}]}. Give 4 to 6 lines on the most concrete events: large amounts, missed payments, deals, plants opened or closed. The list starts with the largest companies; choose those when events are alike. Name the companies. Use only the figures shown. Don't count filings.\n\n${list.map((f, i) => `${i + 1}. [${f.kind}] ${f.company}: ${f.text}${f.amount ? ` (${f.amount})` : ""}`).join("\n")}`;
+  return checkBrief(await run(ask, signal), list);
 }

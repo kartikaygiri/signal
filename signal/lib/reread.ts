@@ -1,9 +1,10 @@
-import { saysNothing } from "./sort.ts";
+import { amounts, saysNothing } from "./sort.ts";
 import type { Digest, Filing } from "./types.ts";
 
 /** What changes about a filing once its PDF has been read. An "order" can turn out to be a tax demand. */
 export function withPdf(f: Filing, d: Pick<Digest, "subject" | "kind" | "amount">): Filing | null {
-  const amount = d.amount && { amount: d.amount };
+  // When the notice lists two orders, one amount from the PDF may be only one of them.
+  const amount = d.amount && !(f.kind === "order" && amounts(f.text) > 1) && { amount: d.amount };
   if (f.kind === "order" && d.kind !== "trouble") {
     // Some descriptions are only a cross-reference. The letter's own subject says more.
     const better = d.kind === "order" && d.subject && /^(and|in continuation|further to|(bse )?intimation|disclosure)\b/i.test(f.text) && { text: d.subject, opened: true as const };

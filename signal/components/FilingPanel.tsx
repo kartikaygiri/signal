@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@astryxdesign/core/Button";
 import { TextInput } from "@astryxdesign/core/TextInput";
-import { askFiling, readFiling, type Answer, type Reading } from "@/lib/insight";
+import { askFiling, gemini, readFiling, type Answer, type Reading } from "@/lib/insight";
 import { KINDS } from "@/lib/kinds";
 import { clock } from "@/lib/say";
 import { tvSymbol } from "@/lib/widgets";
@@ -23,31 +23,41 @@ function getDoc(id: string): Promise<Doc> {
 }
 const readings = new Map<string, Reading>();
 
+async function ours<T>(url: string, init?: RequestInit): Promise<T> {
+  const r = await fetch(url, init), b = await r.json().catch(() => null);
+  if (!r.ok || !b) throw new Error(b?.error ?? "The AI couldn't be reached. Try again in a minute.");
+  return b as T;
+}
+
 const Quote = ({ text, page }: { text: string; page: number }) => <p className="quote"><q>{text.charAt(0).toUpperCase() + text.slice(1)}</q> <span>Page {page}</span></p>;
 
 function Ai({ f, pages }: { f: Filing; pages: string[] }) {
-  const { aiKey, model, openAi } = useDesk();
-  const id = `${model}|${f.id}`;
+  const { aiKey, model, openAi, shared, ready } = useDesk();
+  const own = !!aiKey, auto = ready && shared && !own, id = `${own ? model : "signal"}|${f.id}`;
   const [read, setRead] = useState<Reading | undefined>(readings.get(id)), [answer, setAnswer] = useState<Answer | null>(null);
   const [ask, setAsk] = useState(""), [busy, setBusy] = useState(""), [bad, setBad] = useState("");
   const stop = useRef<AbortController | null>(null);
   useEffect(() => () => stop.current?.abort(), []);
+  const start = useRef<(what: "read" | "ask") => void>(() => {});
   const run = async (what: "read" | "ask") => {
-    if (!aiKey) return openAi();
+    if (!own && !shared) return openAi();
     if (what === "ask" && !ask.trim()) return;
     stop.current?.abort(); const c = (stop.current = new AbortController());
     setBusy(what); setBad("");
     try {
-      if (what === "read") { const r = await readFiling(aiKey, model, f, pages, c.signal); readings.set(id, r); setRead(r); }
-      else { setAnswer(null); setAnswer(await askFiling(aiKey, model, ask, f, pages, c.signal)); }
+      if (what === "read") { const r = own ? await readFiling(gemini(aiKey, model), f.company, pages, c.signal) : await ours<Reading>(`/api/explain/${encodeURIComponent(f.id)}`, { signal: c.signal }); readings.set(id, r); setRead(r); }
+      else { setAnswer(null); setAnswer(own ? await askFiling(gemini(aiKey, model), ask, f.company, pages, c.signal) : await ours<Answer>("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: f.id, question: ask }), signal: c.signal })); }
     } catch (e) { if ((e as Error).name !== "AbortError") setBad((e as Error).message); }
     if (!c.signal.aborted) setBusy("");
   };
+  useEffect(() => { start.current = run; });
+  // Signal's own AI starts by itself, after a pause, so moving quickly down the list asks for nothing.
+  useEffect(() => { if (!auto || readings.has(id)) return; const t = setTimeout(() => start.current("read"), 700); return () => clearTimeout(t); }, [auto, id]);
   return (
     <section className="ai">
       <h3>Explained by AI</h3>
       {!read && <><p className="quiet">Gemini reads the whole filing and explains it in plain words. Signal shows a point only if its quote is in the document.</p>
-        <Button variant="primary" label={aiKey ? "Explain this filing" : "Set up AI"} isLoading={busy === "read"} onClick={() => run("read")} /></>}
+        {auto && !bad ? <p className="reading" role="status">Gemini is reading this filing. It takes a few seconds the first time.</p> : <Button variant="primary" label={bad && shared ? "Try again" : own || shared ? "Explain this filing" : "Set up AI"} isLoading={busy === "read"} onClick={() => run("read")} />}</>}
       {read && (read.points.length ? <>
         {read.headline && <p className="headline">{read.headline}</p>}
         <ul className="points">{read.points.map((p) => <li key={p.quote}><p>{p.says}</p><Quote text={p.quote} page={p.page} /></li>)}</ul>

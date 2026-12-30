@@ -9,3 +9,7 @@ export function session({ min, weekend }: { min: number; weekend: boolean }) {
   if (min < 555) return "Pre-open";
   return min < 930 ? "Trading hours" : "After hours";
 }
+/** On a working day BSE writes its feed about every minute. A quarter of an hour of silence is worth telling the reader. */
+export function isLate(day: string, readAt: number, now = indiaNow()) {
+  return !now.weekend && now.day === day && now.min >= 540 && now.min <= 1200 && now.min - readAt > 15;
+}

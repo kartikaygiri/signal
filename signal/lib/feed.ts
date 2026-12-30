@@ -19,7 +19,7 @@ function when(s: string): { day: string; at: number } | null {
   return { day: `${m[3]}-${String(month).padStart(2, "0")}-${m[1].padStart(2, "0")}`, at: Number(m[4]) * 60 + Number(m[5]) };
 }
 
-const FUND = /\b(nav|idcw|fmp|mutual fund|fixed (maturity|term) plan|etf|etfs|index fund|liquid fund|interval fund|unit movement|direct plan|regular plan|exchange traded|capital protection|bees)\b/i;
+const FUND = /\b(nav|idcw|fmp|mutual fund|fixed (maturity|term) plan|etf|etfs|index fund|liquid fund|interval fund|unit movement|direct plan|regular plan|exchange traded|capital protection|bees|sif|unti movement)\b/i;
 /** Shares have six-digit codes starting with 5. The rest are bonds and closed funds, and some funds share the 5 series. */
 const isCompany = (code: string, title: string, text: string) =>
   /^5\d{5}$/.test(code) && !FUND.test(`${title} ${text}`) && !/^\d{8}$/.test(text.trim());

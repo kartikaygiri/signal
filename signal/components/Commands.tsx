@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CommandPalette, CommandPaletteInput } from "@astryxdesign/core/CommandPalette";
 import { TRACKS } from "@/lib/tracks";
 
-type Item = { id: string; label: string; auxiliaryData: { group: string; code: string; find: string } };
+type Item = { id: string; label: string; auxiliaryData: { group: string; code: string; find: string; size?: number } };
 const PAGES: [string, string, string, string][] = [
   ["/", "Desk", "DESK", "today filings live home news"], ["/market", "Market map", "MKT", "heatmap sensex prices rupee dollar gold oil"], ["/dates", "Results calendar", "CAL", "board meetings dates economy events"],
   ...Object.entries(TRACKS).map(([slug, t]) => [`/track/${slug}`, t.title, t.code, t.find] as [string, string, string, string]),
@@ -19,7 +19,7 @@ function rank(items: Item[], words: string) {
     if (code === q) return 0; if (name.startsWith(q)) return 1; if (code.startsWith(q)) return 2; if (name.includes(` ${q}`)) return 3;
     return name.includes(q) || i.auxiliaryData.find.includes(q) ? 4 : 9;
   };
-  return items.map((i) => [score(i), i] as const).filter(([s]) => s < 9).sort((a, b) => a[0] - b[0] || a[1].label.length - b[1].label.length).map(([, i]) => i);
+  return items.map((i) => [score(i), i] as const).filter(([s]) => s < 9).sort((a, b) => a[0] - b[0] || (b[1].auxiliaryData.size ?? 0) - (a[1].auxiliaryData.size ?? 0) || a[1].label.length - b[1].label.length).map(([, i]) => i);
 }
 
 export default function Commands({ isOpen, onOpenChange, go }: { isOpen: boolean; onOpenChange: (v: boolean) => void; go: (to: string) => void }) {
@@ -28,8 +28,8 @@ export default function Commands({ isOpen, onOpenChange, go }: { isOpen: boolean
   useEffect(() => {
     if (!isOpen || companies.length) return;
     let live = true;
-    fetch("/api/companies").then((r) => r.json()).then((d: { companies: [string, string, number][]; sectors: string[] }) => {
-      if (live) setCompanies(d.companies.map(([t, n, s]) => ({ id: `/company/${encodeURIComponent(t)}`, label: n, auxiliaryData: { group: "Companies", code: t, find: d.sectors[s].toLowerCase() } })));
+    fetch("/api/companies").then((r) => r.json()).then((d: { companies: [string, string, number, number][]; sectors: string[] }) => {
+      if (live) setCompanies(d.companies.map(([t, n, s, size]) => ({ id: `/company/${encodeURIComponent(t)}`, label: n, auxiliaryData: { group: "Companies", code: t, find: d.sectors[s].toLowerCase(), size } })));
     }).catch(() => {});
     return () => { live = false; };
   }, [isOpen, companies.length]);
