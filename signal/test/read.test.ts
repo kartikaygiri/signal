@@ -39,6 +39,27 @@ test("the digest gives the subject, the group and the lines with figures", () =>
 test("key lines keep the document's own words", () => { for (const l of keyLines([letter])) assert.ok(letter.replace(/\s+/g, " ").includes(l.text)); });
 test("a scan is reported as a scan", () => assert.deepEqual(digest("x", ["", " "]), { id: "x", pages: 2, scanned: true, lines: [] }));
 
+// Shapes met in real BSE letters, shortened, with the names changed.
+const sent = (t: string) => digest("x", [t + "\n\nThis page is padded so that it is not taken for a scan of a paper letter."]);
+test("a subject that goes on after a gap is read to its end", () => {
+  assert.equal(sent("Subject: Further Update on the Camera Project – Receipt\n\nof Letter of Intent (LOI) Worth Approximately ₹110 Crore\n\n\nRespected Sir,").subject, "Further Update on the Camera Project – Receipt of Letter of Intent (LOI) Worth Approximately ₹110 Crore");
+  assert.equal(sent("Sub: Disclosure under Regulation 30 of SEBI (Listing Obligations and Disclosure Requirements)\n\nRegulations, 2015 – Change in role of Senior Management Personnel\n\n\nPursuant to").kind, "people");
+});
+test("when the subject says nothing, the letter itself is used", () => {
+  const d = sent("Sub: Disclosure under Regulation 30 of the SEBI (Listing Obligations and Disclosure Requirements)\nRegulations, 2015\n\nDear Sir/ Madam,\n\nPursuant to Regulation 30 of the SEBI (LODR) Regulations, we wish to inform you that the Company has secured an order from a customer.\n\n\n7 broad commercial consideration or size of the\norder(s)/contract(s);\n\nApproximately Rs.116 Cr.\n\n\n8 Whether the promoter group");
+  assert.equal(d.subject, "The Company has secured an order from a customer."); assert.equal(d.kind, "order");
+  assert.ok(d.lines.some((l) => /Approximately Rs\.116 Cr\.$/.test(l.text)));
+});
+test("a reply about a news report is named by the report", () => {
+  const d = sent("Sub: News Clarification\n\nWe refer to your letter / email dated December 29, 2026 seeking clarification on the news item -\n“ABC Bank cyber fraud: Rs. 3.63 crore siphoned off”.");
+  assert.match(d.subject!, /news report: “ABC Bank cyber fraud/); assert.equal(d.kind, "trouble");
+});
+test("a tax officer's letter is named by what came in", () => assert.equal(sent("Sub: Intimation under Regulation 30\n\n2. Type of communication received GST demand order (Through email)\n\n3. Date of receipt").kind, "trouble"));
+test("an address is not money, and Ltd. does not end a sentence", () => {
+  assert.deepEqual(keyLines(["Phiroze Jeejeebhoy Towers, Dalal Street, Mumbai - 400001\n\nPhiroze Jeejeebhoy Towers, Exchange Plaza, Plot No. C/1, G Block"]), []);
+  assert.match(keyLines(["We are pleased to inform that ABC Ratings Pvt. Ltd. has upgraded the rating of loans of ₹ 500 million."])[0].text, /^ABC Ratings Pvt\. Ltd\. has upgraded/);
+});
+
 const pages = ["Cover page of the filing with nothing on it.", letter];
 test("a quote is found on its page even when spacing and dashes differ", () => {
   assert.equal(pageOf("has received a work order for Rs. 214.50 Crores for laying water pipe lines", pages), 2);

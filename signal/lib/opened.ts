@@ -5,7 +5,7 @@ import { saysNothing } from "./sort.ts";
 import { fetchPdf, pagesOf } from "./pdf.ts";
 import type { Digest, Filing, Snapshot } from "./types.ts";
 
-/* About one company filing in twelve says only "please find enclosed". Signal opens those PDFs and reads the subject line.
+/* About one company filing in twelve says only "please find enclosed". Signal opens those PDFs and reads what the letter says.
    Each document is read once and remembered; what doesn't fit in the time allowed is picked up on the next refresh. */
 const TIME = 12_000, AT_ONCE = 6, MOST = 120;
 
@@ -14,7 +14,7 @@ const open = unstable_cache(async (id: string): Promise<Pick<Digest, "subject" |
   if (!data) throw new Error("No document");
   const { subject, kind, scanned } = digest(id, await pagesOf(data));
   return { ...(subject && { subject }), ...(kind && { kind }), scanned };
-}, ["opened-1"], { revalidate: 60 * 60 * 24 * 7 });
+}, ["opened-2"], { revalidate: 60 * 60 * 24 * 7 });
 
 export async function openVague(s: Snapshot): Promise<Snapshot> {
   if (process.env.NEXT_PHASE === "phase-production-build" || process.env.SIGNAL_SAMPLE_JSON) return s;

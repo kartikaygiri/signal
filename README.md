@@ -13,7 +13,7 @@ Companies listed on BSE send in thousands of notices a day. On 29 December 2026 
 ## What it does
 
 - **The desk.** Today's filings, refreshed every five minutes, sorted into groups such as Order won, Trouble, Deal and Payout.
-- **Opens the vague ones.** When a description says nothing, Signal opens the PDF, reads its subject line and sorts it again.
+- **Opens the vague ones.** When a description says nothing, Signal opens the PDF, finds what the letter says and sorts it again.
 - **Shows the lines that matter.** For any filing you open, it picks out the sentences with a figure or a decision, in the company's own words, with the page number.
 - **Explains with AI, if you want it.** Gemini can explain a filing, answer a question about it, or sum up the day. [How that is kept honest](#how-the-ai-is-kept-honest) is below.
 - **Trackers.** Orders, trouble, payouts, big holders, deals, fund raising, credit ratings and people, across every day Signal has kept. Filter by sector and save as CSV.

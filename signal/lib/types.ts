@@ -22,7 +22,7 @@ export type Filing = {
   ticker?: string;
   sector?: string;
   size?: 1 | 2 | 3;
-  /** The description said nothing, so the text and group come from the PDF's subject line */
+  /** The description said nothing, so the text and group come from the PDF itself */
   opened?: true;
 };
 
@@ -53,6 +53,6 @@ export type Digest = {
   subject?: string;
   /** Sentences from the document that carry a figure or a decision, in the document's own words */
   lines: { page: number; text: string }[];
-  /** The group the subject line points to, for filings whose description said nothing */
+  /** The group the PDF points to, for filings whose description said nothing */
   kind?: Kind;
 };

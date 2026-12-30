@@ -74,7 +74,7 @@ export default function FilingPanel({ f, hasChart = true }: { f: Filing; hasChar
       <p className="over"><Tag kind={f.kind} /> <span>{clock(f.at)}</span>{f.sector && <span>{f.sector}</span>}</p>
       <h2><Link href={`/company/${f.code}`} prefetch={false}>{f.company}</Link></h2>
       <p className="big">{says(f)}</p>
-      <p className="quiet">{KINDS[f.kind].means}{f.opened && " The company's description gave no details, so Signal took this from the PDF's subject line."}</p>
+      <p className="quiet">{KINDS[f.kind].means}{f.opened && " The company's description gave no details, so Signal took this from the PDF itself."}</p>
       <div className="acts">
         {f.link && <Button variant="secondary" label="Open the PDF" href={`/filing/${f.id}`} target="_blank" />}
         <Button variant="secondary" label={mine ? "Following" : "Follow"} aria-pressed={mine} onClick={() => follow(f.code)} />

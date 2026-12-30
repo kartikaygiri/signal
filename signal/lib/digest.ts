@@ -1,39 +1,73 @@
-import { clean, sortFiling } from "./sort.ts";
+import { clean, saysNothing, sortFiling } from "./sort.ts";
 import type { Digest } from "./types.ts";
 
 const tidy = (s: string) => s.replace(/\s+/g, " ").trim();
+const cut = (s: string, most: number) => (s.length > most ? s.slice(0, most).replace(/\s+\S*$/, "") + "…" : s);
+
+// A line that stops here plainly goes on after a gap in the page.
+const GOES_ON = /(\b(of|the|and|or|to|from|in|by|for|with|on|at|a|an|dated|under|worth|is|are|rs\.?|inr)|[,–(\-/])$/i;
+const OPENING = /^(dear|respected|sir|madam|ref\b|with reference|pursuant to|we\b|this is|in (terms|compliance|continuation|accordance)|further to|scrip|to,|the exchange)/i;
 
 /** "Sub: Intimation of ..." on the covering letter, which can run over a few lines. */
 export function findSubject(text: string): string | undefined {
-  const m = text.match(/(?:^|\n)\s*(?:sub(?:ject)?|reg)\s*[.:\-–]+\s*([\s\S]{8,700})/i);
+  const m = text.match(/(?:^|\n)\s*(?:sub(?:ject)?|reg)\s*[.:\-–]+\s*([\s\S]{8,900})/i);
   if (!m) return;
   const out: string[] = [];
+  let gap = false;
   for (const line of m[1].split("\n").map(tidy)) {
-    if (!line) { if (out.length) break; continue; }
-    if (/^(dear|respected|sir|madam|ref\b|with reference|pursuant to the (above|captioned)|we (wish|would|hereby|are)|this is|in (terms|compliance|continuation)|further to|scrip|to,|the exchange)/i.test(line) && out.length) break;
-    out.push(line);
-    if (out.join(" ").length > 260) break;
+    if (!line) { gap = out.length > 0; continue; }
+    const last = out.at(-1) ?? "";
+    if (out.length && (OPENING.test(line) || (gap && !/^[a-z(]/.test(line) && !GOES_ON.test(last) && last.length <= 88 && !/^(listing )?(regulations|requirements|obligations)\b/i.test(line)))) break;
+    out.push(line); gap = false;
+    if (out.join(" ").length > 400) break;
   }
   const s = tidy(out.join(" ")).replace(/^[-–:.\s]+/, "");
-  return s.length < 8 ? undefined : s.length > 280 ? s.slice(0, 280).replace(/\s+\S*$/, "") + "…" : s;
+  return s.length < 8 ? undefined : cut(s, 420);
 }
 
-const MONEY = /(?:rs\.?|inr|₹|usd|us\$|\$|eur|€)\s*[\d,]+(?:\.\d+)?\s*(?:\/-)?\s*(?:crores?|crs?\b|lakhs?|lacs?|million|mn\b|billion|bn\b)?/i;
-const BIG = /\b(crores?|lakhs?|lacs?|million|billion|mn|bn)\b/i;
-const ACT = /\b(approved|appointed|resign(ed|ation)|awarded|received|acquir(e|ed|ing)|allotted|declared|recommended|commenced|executed|entered into|default(ed)?|penalty|imposed|upgraded|downgraded|reaffirmed|terminated|incorporated)\b/i;
-const DULL = /\b(cin|gstin|registered office|paid[- ]up|authori[sz]ed (share )?capital|face value|din\b|membership no|scrip code|symbol|tel|phone|e-?mail|website|www\.|yours (faithfully|truly|sincerely)|digitally signed|for your (information|record)|take (the same|this|it) on (your )?record|kindly take|disclosure requirements\) regulations|sebi (master )?circular|page \d+ of)\b/i;
+const MONEY = /(?:\brs\.?|\binr|₹|\busd|us\$|\$|\beur|€)\s*\d[\d,]*(?:\.\d+)?\s*(?:\/-)?\s*(?:crores?|crs?\b|lakhs?|lacs?|million|mn\b|billion|bn\b)?/i;
+const BIG = /\d\s*(crores?|crs?\b|lakhs?|lacs?|million|billion|mn|bn)\b/i;
+const ACT = /\b(approved|appointed|resign(ed|ation)|awarded|received|secured|won|acquir(e|ed|ing)|allotted|declared (an?|interim|final|dividend)|recommended|commenced|executed|signed|launched|entered into|notified|revised|default(ed)?|penalty|imposed|upgraded|downgraded|reaffirmed|terminated|incorporated|incident|shut down|investigation|clarification on|material impact|remain closed)\b/i;
+const DULL = /\b(cin|gstin|registered office|paid[- ]up|authori[sz]ed (share )?capital|face value|din\b|membership no|scrip code|symbol|tel\b|phone|e-?mail\s*(id|[:–-])|website|www\.|yours (faithfully|truly|sincerely)|digitally signed|(for|on|to) (your|the) (kind )?(information|records?)|take (the same|the above|this|it)\b|kindly|disclosure requirements\) regulations|sebi (master )?circular|page \d+ of|annexure)\b|\b\d{3} ?\d{3}$|:$/i;
+const ROW = /^\(?\d{1,2}[.)]?\s+[A-Za-z]/;
+
+/** Paragraphs of one page. Joins lines a wide gap has split, and gives each row of a table its own paragraph. */
+function paragraphs(page: string): string[] {
+  const out: string[] = [];
+  let last = 0; // how long the line before the gap was: a full line that doesn't end a sentence goes on
+  for (const raw of page.split(/\n\s*\n|\n(?=dear )|\n(?=\(?\d{1,2}[.)] ?[A-Za-z])|\n(?=[-•●▪] ?)/i)) {
+    const b = tidy(raw), a = out.at(-1);
+    if (!b) continue;
+    const open = a !== undefined && !/[.!?:]["”']?$/.test(a), row = a !== undefined && ROW.test(a);
+    if (open && !ROW.test(b) && !/^[-•●▪]|^(dear|sub(ject)?\b\s*[.:])/i.test(b) && a.length + b.length < 4000 && (/^[a-z(]/.test(b) || GOES_ON.test(a) || last > 88 || (row && a.length < 260))) out[out.length - 1] = `${a} ${b}`;
+    else out.push(b);
+    last = tidy(raw.trimEnd().split("\n").at(-1) ?? "").length;
+  }
+  return out;
+}
+
+const sentences = (p: string) => ROW.test(p) ? [p] : p.split(/(?<=[a-z0-9)%"”]{2}[.;])(?<!\b(?:Ltd|Pvt|Nos?|Dr|Mr|Mrs|Ms|Co|Inc|viz|vs|Rs|approx)\.)\s+(?=["“(]?[A-Z₹])/);
+// "Pursuant to Regulation 30 ... we wish to inform you that the Company has ..." starts being useful after "that".
+const news = (s: string) => {
+  const m = s.match(/^.{0,480}?\b(?:inform(?:ed)?(?: you| the exchanges?)?|intimate(?: you)?|state|announce) that,?\s*/i);
+  const rest = m ? s.slice(m[0].length) : s;
+  return (rest.length >= 30 ? rest : s).replace(/^([-•●▪]|dear [a-z/' ]{3,30},)\s*/i, "");
+};
+const LETTER = /^(we (refer|write|request)|dear|to,|sub|ref)\b/i;
 
 /** The sentences worth reading first: ones with a real figure or a decision. Their words are never changed. */
 export function keyLines(pages: string[], subject = ""): Digest["lines"] {
   const seen = new Set<string>(), found: { page: number; text: string; score: number; order: number }[] = [];
   let order = 0;
   pages.slice(0, 12).forEach((p, i) => {
-    for (const raw of p.split(/\n\s*\n|\n(?=dear )/i).flatMap((block) => tidy(block).split(/(?<=[a-z0-9)%"”]{2}[.;])\s+(?=["“(]?[A-Z₹])/))) {
-      const text = tidy(raw), key = text.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 80);
+    for (const para of paragraphs(p)) for (const raw of sentences(para)) {
+      const text = news(raw), key = text.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 80), row = ROW.test(text);
       order++;
-      if (text.length < 40 || text.length > 420 || seen.has(key) || DULL.test(text)) continue;
+      if (text.length < 40 || text.length > 520 || seen.has(key) || DULL.test(text) || /^sub(ject)?\s*[.:]/i.test(text)) continue;
       if (subject && key && subject.toLowerCase().replace(/[^a-z0-9]/g, "").includes(key)) continue;
-      const score = (MONEY.test(text) ? 2 : 0) + (BIG.test(text) && /\d/.test(text) ? 2 : 0) + (ACT.test(text) ? 1.5 : 0) + (/\d+(\.\d+)?\s?%/.test(text) ? 1 : 0) - i * 0.25;
+      const figure = (MONEY.test(text) ? 2 : 0) + (BIG.test(text) ? 2 : 0);
+      if (row && !figure) continue;
+      const score = figure + (ACT.test(text) ? 1.5 : 0) + (raw !== text && !row ? 1 : 0) + (/\d+(\.\d+)?\s?%/.test(text) ? 1 : 0) - i * 0.25;
       if (score < 1.5) continue;
       seen.add(key); found.push({ page: i + 1, text, score, order });
     }
@@ -41,14 +75,33 @@ export function keyLines(pages: string[], subject = ""): Digest["lines"] {
   return found.sort((a, b) => b.score - a.score).slice(0, 5).sort((a, b) => a.order - b.order).map(({ page, text }) => ({ page, text }));
 }
 
-export function digest(id: string, pages: string[]): Digest {
+/** What the letter says happened, for the many filings whose subject line says nothing. */
+export function findGist(pages: string[]): string | undefined {
+  const text = tidy(pages.slice(0, 2).join(" "));
+  const item = text.match(/news (?:item|article|report)s?\b[^“"]{0,90}[“"]([^”"]{15,250})[”"]/i);
+  if (item) return `Clarification on a news report: “${item[1].trim()}”`;
+  const title = text.match(/\b(?:titled|captioned|headed)\s*[-:]?\s*[“"]([^”"]{15,250})[”"]/i);
+  if (title) return title[1].trim();
+  // SEBI's own form for letters from tax officers and other authorities has a line for what came in.
+  const from = text.match(/type of communication received[\s:]+(.{6,120}?)\s+\d{1,2}[.)]?\s/i);
+  if (from) return `${from[1].replace(/\s*\([^)]*\)/g, "")} received`;
+  for (const s of pages.slice(0, 2).flatMap(paragraphs).flatMap(sentences)) {
+    const t = news(s);
+    if (t !== s && t.length < 420 && !DULL.test(t) && !LETTER.test(t)) return cut(t, 230).replace(/^[a-z]/, (c) => c.toUpperCase());
+  }
+}
+
+const THIN = /^(news|media|press)?\s*(clarification|item|report|release|update|intimation|disclosure)s?\.?$/i;
+
+export function digest(id: string, pages: string[], company = ""): Digest {
   const all = pages.join("\n"), scanned = all.replace(/\s/g, "").length < 60 * Math.max(1, Math.min(pages.length, 3));
   if (scanned) return { id, pages: pages.length, scanned, lines: [] };
-  const found = pages.slice(0, 3).map(findSubject).find(Boolean), subject = found && clean(found);
-  const out: Digest = { id, pages: pages.length, scanned, lines: keyLines(pages, subject) };
+  const found = pages.slice(0, 3).map(findSubject).find(Boolean), line = found && clean(found);
+  const vague = !line || THIN.test(line) || saysNothing(line, company), gist = vague ? findGist(pages) : undefined;
+  const subject = gist ?? line, out: Digest = { id, pages: pages.length, scanned, lines: keyLines(pages, subject) };
   if (subject) {
     out.subject = subject;
-    const { kind } = sortFiling(found!);
+    const { kind } = sortFiling(gist ?? found!);
     if (kind !== "unsorted" && kind !== "other") out.kind = kind;
   }
   return out;

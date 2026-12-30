@@ -8,7 +8,8 @@ export function clean(raw: string): string {
     .replace(/\b(Ltd|Limited)has informed/g, "$1 has informed")
     .replace(/\s+/g, " ")
     .trim()
-    .replace(/^["']+|["']+$/g, "");
+    .replace(/^["']+|["']+$/g, "")
+    .replace(/\s*[-–]\s*reg\.?$/i, "");
   const before = t;
   const cuts = [
     /^dear sir\s*\/?\s*ma'?a?da?'?a?m,?\s*/i,
@@ -125,6 +126,6 @@ export function sortFiling(raw: string, company = ""): { kind: Kind; text: strin
   if (is(/allotment|preferential|\bqip\b|qualified institution|rights issue|debentures?|\bncds?\b|warrants?|raising of funds|fund rais|availment of loan|corporate guarantee|commercial paper|in-?principle approval/i)) return { kind: "raise", text };
   if (is(/appoint|resign|cessation|retire|demise|senior management|key managerial|nominee director|change in (director|management)/i)) return { kind: "people", text };
   if (is(/financial results?|(un)?audited results/i)) return { kind: "results", text };
-  if (is(/commission|capacity|new plant|manufactur|launch|agreement|\bmou\b|memorandum|partner|association with|business association|incorporat|subsidiar|strik(e|ing).?off|press release|investor presentation|patent|usfda|anvisa|\beu gmp\b|(regulatory|marketing|product|drug) approval|approval (of|for|from) |expansion|inaugurat|declared as winner|record|sets? up/i)) return { kind: "business", text };
+  if (is(/commission|capacity|new plant|manufactur|launch|agreement|\bmou\b|memorandum|partner|association with|business association|incorporat|subsidiar|strik(e|ing).?off|press release|investors?'? presentation|patent|usfda|anvisa|\beu gmp\b|(regulatory|marketing|product|drug) approval|approval (of|for|from) |expansion|inaugurat|declared as winner|record|sets? up/i)) return { kind: "business", text };
   return { kind: saysNothing(t, company) ? "unsorted" : "other", text: t ? text : "" };
 }
