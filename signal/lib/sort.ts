@@ -50,13 +50,13 @@ export function findAmount(t: string): string | undefined {
 }
 
 const ROUTINE = [
-  /trad?in?g\s*win\s?dow|trding window|closure of (the )?window|window clos|48 hours/i,
+  /trad?in?g\s*win\s?d|trding window|closure of (the )?window|window clos|48 hours/i,
   /newspaper|news paper|clippings?|advertisement/i,
   /(loss|lost|duplicate|misplaced).{0,30}(share )?certificates?/i,
   /scrut?i?ni[sz]er|voting results?|(result|outcome)s? of (the )?postal ballot|postal ballot|e-?voting/i,
   /special window|re-?lodge?ment|physical (shares|securities)|demateriali[sz]ation/i,
   /iepf|unclaimed (dividend|shares)/i,
-  /esops?\b|esps|employee stock option/i,
+  /esops?\b|esos\b|esps|employee stock option/i,
   /(analysts?|investors?)\s*(\/|and|or|&)?\s*(investors?|analysts?|institutional)?.{0,12}(meet|call|conference)|meeting with (the )?(analysts?|investors?)|earnings? (conference )?call|transcript|audio recording|investor meetin/i,
   /\b(agm|egm)\b|(annual|extra.?ordinary) general meeting/i,
   /\besg\b|ecovadis|sustainability (score|report)|brsr/i,
@@ -113,16 +113,16 @@ export function sortFiling(raw: string, company = ""): { kind: Kind; text: strin
   if (is(/equity shares of .{3,80}(are|is|shall be|will be) (listed|admitted)/i)) return { kind: "business", text: "Its shares start trading on BSE" };
   if (ROUTINE.some(is)) return { kind: "routine", text };
 
-  if (is(/(demands?|penalt(y|ies)|proceedings|case) .{0,20}(dropped|set aside|quashed|withdrawn)/i)) return { kind: "business", text };
+  if (is(/(demands?|penalt(y|ies)|proceedings|case) .{0,20}(dropped|set aside|quashed|withdrawn)|(dropp(ed|ing)|set aside|quash(ed|ing)) the .{0,40}(demand|penalt|proceedings|case)|\bnil demand/i)) return { kind: "business", text };
   if (is(/open offer|offer opening|letter of offer/i)) return { kind: "deal", text };
   if (is(/default|insolven|nclt|cirp|\bcoc\b|resolution professional|liquidat|list of creditors|fraud|cyber|penalt|\bfine\b|adjudication|demand (order|notice)|(tax|gst) demand|show cause|litigation|(closure|discontinuation|suspension|shut\s?down) .{0,80}(operation|plant|unit|business)|fire (at|in|incident)|company application no/i)) return { kind: "trouble", text };
   if (is(/\border\b/i) && is(NOT_A_SALE)) return { kind: "trouble", text };
   if (is(/movement in (price|volume)|(price|volume) movement|significant movement|spurt in|sought clarification/i)) return { kind: "price", text };
-  if (is(/reclassification|promoter.{0,60}(sale|sell|purchase|acqui|pledge)|(sale|purchase|pledge).{0,60}promoter|pledge|encumbrance|pit\)? regulations|regulation 7\(2\)|minimum public shareholding|mimimum public|receipt of disclosure from/i)) return { kind: "stake", text };
+  if (is(/re-?classification|promoter.{0,60}(sale|sell|purchase|acqui|pledge)|(sale|purchase|pledge).{0,60}promoter|pledge|encumbrance|pit\)? regulations|regulation 7\(2\)|minimum public shareholding|mimimum public|receipt of disclosure from/i)) return { kind: "stake", text };
   if (is(/buy\s*-?\s*back|dividend|bonus (issue|shares)|sub-?division|stock split|record date/i)) return { kind: "payout", text };
-  if (is(/(work|purchase|export|supply|repeat|new|advance)\s+orders?\b|\bbag(s|ged|ging)\b.{0,40}\b(orders?|contracts?|projects?)|letter of (award|intent|acceptance)|(secure|win|won|receive|receipt|award|worth)\w*.{0,60}\b(orders?|contracts?)\b|\borders?\b.{0,30}(worth|crore|received|from)/i)) return { kind: "order", text };
+  if (is(/(work|purchase|export|supply|repeat|new|advance)\s+orders?\b|\bbag(s|ged|ging)\b.{0,40}\b(orders?|contracts?|projects?)|letter of (award|intent|acceptance)|(secure|win|won|receive|receipt|award|worth)\w*.{0,60}\b(orders?|contracts?)\b|\borders?\b.{0,30}(worth|crore|received|from)|(receipt|award|secur|bag|win|won)\w* .{0,30}projects?\b/i)) return { kind: "order", text };
   if (is(/credit ratings?|\brating(s)?\b.{0,40}(icra|crisil|care|acuite|brickwork|india ratings|infomerics)|(icra|crisil|acuite|brickwork).{0,40}rating/i)) return { kind: "rating", text };
-  if (is(/acqui(re|sition|ring)|merger|amalgamation|scheme of arrangement|joint venture|divest|slump sale|sale of .{0,40}(stake|shares|undertaking|subsidiary|business)/i)) return { kind: "deal", text };
+  if (is(/acqui(re|sition|ring)|merger|amalgamation|scheme of arrangement|joint venture|divest|slump sale|\b(investment (of|in|by)|invested)\b.{0,160}(subsidiary|equity|shares|capital)|sale of .{0,40}(stake|shares|undertaking|subsidiary|business)/i)) return { kind: "deal", text };
   if (is(/allotment|preferential|\bqip\b|qualified institution|rights issue|debentures?|\bncds?\b|warrants?|raising of funds|fund rais|availment of loan|corporate guarantee|commercial paper|in-?principle approval/i)) return { kind: "raise", text };
   if (is(/appoint|resign|cessation|retire|demise|senior management|key managerial|nominee director|change in (director|management)/i)) return { kind: "people", text };
   if (is(/financial results?|(un)?audited results/i)) return { kind: "results", text };

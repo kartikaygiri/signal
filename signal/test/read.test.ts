@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { digest, findOrderValue, findSubject, keyLines } from "../lib/digest.ts";
+import { digest, findOrderValue, fixLetters, findSubject, keyLines } from "../lib/digest.ts";
 import { checkAnswer, checkBrief, checkReading, isBacked, pageOf } from "../lib/insight.ts";
 import { byName, byTicker, plain } from "../lib/listing.ts";
 import { session } from "../lib/market.ts";
@@ -67,6 +67,17 @@ test("an order's value comes from the form, in lakh and crore", () => {
   assert.equal(findOrderValue(["Our order book stands at Rs. 5,000 crore after this order worth the wait."]), undefined);
   assert.equal(findOrderValue(["The tax order raises a demand and the value is Rs. 12 crore."]), undefined);
 });
+test("two contracts show a total only when the letter states it", () => {
+  const form = "Receipt of two projects.\n\n7 Broad consideration or size of\nthe order(s) / contract(s)\nAccepted Price is Rs.1130.31\nCrore\n\nAccepted Price is Rs.1,628 Crore\n8 Whether the promoter";
+  assert.equal(findOrderValue(["The accepted price for the projects is Rs.2,758.31 Crore, incl. GST.\n\n" + form]), "₹2,758.31 crore");
+  assert.equal(findOrderValue([form]), undefined);
+});
+test("tax letters go to Trouble, unless the demand was dropped", () => {
+  assert.equal(sent("Sub: Disclosure under Regulation 30\n\nThe Assistant Commissioner, New Delhi, vide Order dated 28th December 2026, has\nimposed a penalty of Rs. 12,83,407 under the Goods and Services Tax Act.").kind, "trouble");
+  assert.equal(sent("Sub: Disclosure under Regulation 30\n\nThe Assistant Commissioner, Mumbai, vide order dated December 28, 2026, has dropped the entire tax demand of ₹173,08,68,535.").kind, "business");
+});
+test("a stray dash is not taken for the news", () => assert.match(sent("Sub: Disclosure under Regulation 30\n\n-\n\nWe wish to inform that Mr. A Kumar (DIN: 10849115), has resigned from the position of Director of the Company.").subject!, /^Mr\. A Kumar, has resigned/));
+test("joined letters under odd codes are repaired", () => assert.equal(fixLetters("seƩlement of LiƟgaƟon, signiϐicant oﬃce"), "settlement of Litigation, significant office"));
 const item = (id: string, more: Partial<Filing>): Filing => ({ id, code: "500001", company: "ABC Ltd", kind: "order", text: "Receipt of Order", at: 600, link: "x", ...more });
 test("an order that is really a tax demand moves to Trouble", () => {
   assert.equal(withPdf(item("a", {}), { subject: "GST demand order received", kind: "trouble" })!.kind, "trouble");

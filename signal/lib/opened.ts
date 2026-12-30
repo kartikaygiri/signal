@@ -15,7 +15,7 @@ const open = unstable_cache(async (id: string): Promise<Pick<Digest, "subject" |
   if (!data) throw new Error("No document");
   const { subject, kind, amount, scanned } = digest(id, await pagesOf(data));
   return { ...(subject && { subject }), ...(kind && { kind }), ...(amount && { amount }), scanned };
-}, ["opened-3"], { revalidate: 60 * 60 * 24 * 7 });
+}, ["opened-4"], { revalidate: 60 * 60 * 24 * 7 });
 
 export async function openVague(s: Snapshot): Promise<Snapshot> {
   if (process.env.NEXT_PHASE === "phase-production-build" || process.env.SIGNAL_SAMPLE_JSON) return s;
