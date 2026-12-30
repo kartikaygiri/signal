@@ -1,4 +1,4 @@
-{"day":"2026-12-31","readAt":139,"total":741,"fromCompanies":3,"sensex":{"value":81546.42,"change":-635.56,"percent":-0.77},"filings":[
+{"day":"2026-12-31","readAt":302,"total":753,"fromCompanies":3,"sensex":{"value":81546.42,"change":-635.56,"percent":-0.77},"filings":[
 {"id":"ab6f1c24-a6a1-4567-b41b-a9b32241d1b7.pdf","code":"539428","company":"Tejnaksh Healthcare Ltd","kind":"other","text":"Respected Sir/Madam, Please find attached letter for closure of trading intimation","at":46,"ticker":"TEJNAKSH","sector":"Health Care","size":1,"link":"https://www.bseindia.com/xml-data/corpfiling/AttachLive/ab6f1c24-a6a1-4567-b41b-a9b32241d1b7.pdf"},
 {"id":"89b30bfa-a464-4839-a3b4-8ceaaecebe68.pdf","code":"522231","company":"Conart Engineers Ltd","kind":"stake","text":"Company has received disclosure From Mr.Jimish Sura under under Reg.7(2) SEBI PIT Regulations","at":6,"ticker":"CONART","sector":"Industrials","size":1,"link":"https://www.bseindia.com/xml-data/corpfiling/AttachLive/89b30bfa-a464-4839-a3b4-8ceaaecebe68.pdf"}
 ]}
