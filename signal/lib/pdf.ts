@@ -1,6 +1,6 @@
 import "server-only";
 import { getDocumentProxy } from "unpdf";
-import { fixLetters } from "./digest.ts";
+import { fixLetters, mend } from "./digest.ts";
 
 export const DOC = /^[\w-]{12,80}\.pdf$/i;
 const MAX = 20 * 1024 * 1024, PAGES = 60;
@@ -33,7 +33,7 @@ export async function pagesOf(data: Uint8Array): Promise<string[]> {
       t += i.str + (i.hasEOL ? "\n" : "");
       if (i.str.trim()) y = at;
     }
-    out.push(fixLetters(t).replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n"));
+    out.push(mend(fixLetters(t).replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n")));
   }
   await pdf.cleanup();
   return out;

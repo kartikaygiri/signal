@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { digest, findOrderValue, fixLetters, findSubject, keyLines } from "../lib/digest.ts";
+import { digest, findOrderValue, fixLetters, mend, findSubject, keyLines } from "../lib/digest.ts";
 import { checkAnswer, checkBrief, checkReading, isBacked, pageOf } from "../lib/insight.ts";
 import { byName, byTicker, plain } from "../lib/listing.ts";
 import { session } from "../lib/market.ts";
@@ -78,6 +78,12 @@ test("tax letters go to Trouble, unless the demand was dropped", () => {
 });
 test("a stray dash is not taken for the news", () => assert.match(sent("Sub: Disclosure under Regulation 30\n\n-\n\nWe wish to inform that Mr. A Kumar (DIN: 10849115), has resigned from the position of Director of the Company.").subject!, /^Mr\. A Kumar, has resigned/));
 test("joined letters under odd codes are repaired", () => assert.equal(fixLetters("seƩlement of LiƟgaƟon, signiϐicant oﬃce"), "settlement of Litigation, significant office"));
+test("a scan with one word to a line still gives its subject", () => {
+  const words = "Dear Sir / Madam, SUB : INTIMATION OF CLOSURE OF TRADING WINDOW. REG : SCRIP CODE:520081; This is to inform you that in terms of the Company's Code of Conduct the Trading Window for dealing in the securities of the Company shall remain closed for all designated persons from January 01, 2027 till the end of 48 hours after results.";
+  const d = digest("x", [mend(words.split(" ").join("\n\n"))]);
+  assert.equal(d.kind, "routine"); assert.match(d.subject!, /CLOSURE OF TRADING WINDOW/);
+  assert.equal(mend(letter), letter);
+});
 const item = (id: string, more: Partial<Filing>): Filing => ({ id, code: "500001", company: "ABC Ltd", kind: "order", text: "Receipt of Order", at: 600, link: "x", ...more });
 test("an order that is really a tax demand moves to Trouble", () => {
   assert.equal(withPdf(item("a", {}), { subject: "GST demand order received", kind: "trouble" })!.kind, "trouble");

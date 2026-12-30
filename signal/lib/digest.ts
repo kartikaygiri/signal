@@ -8,8 +8,15 @@ const cut = (s: string, most: number) => (s.length > most ? s.slice(0, most).rep
 /** Some PDFs store joined letters under odd codes, so "settlement" comes out as "seƩlement". */
 export const fixLetters = (t: string) => t.replace(/[ﬀ-ﬆ]/g, (c) => c.normalize("NFKC")).replace(/Ɵ/g, "ti").replace(/Ʃ/g, "tt").replace(/ϐ/g, "f");
 
+/** Some scans put every word on its own line. Their lines mean nothing, so the text is run together and cut at the usual openings. */
+export function mend(page: string): string {
+  const lines = page.split("\n").filter((l) => l.trim());
+  if (lines.length < 40 || lines.reduce((n, l) => n + l.trim().split(/\s+/).length, 0) / lines.length > 2.2) return page;
+  return tidy(page).replace(/ (?=(?:sub|subject|ref|reg) ?:|dear |this is to |we (?:wish|hereby|are) |thanking |request you )/gi, "\n\n");
+}
+
 // A line that stops here plainly goes on after a gap in the page.
-const GOES_ON = /(\b(of|the|and|or|to|from|in|by|for|with|on|at|a|an|dated|under|worth|is|are|rs\.?|inr)|[,–(\-/])$/i;
+const GOES_ON = /(\d ?(?:st|nd|rd|th)|\b(of|the|and|or|to|from|in|by|for|with|on|at|a|an|dated|under|worth|is|are|rs\.?|inr)|[,–(\-/])$/i;
 const OPENING = /^(dear|respected|sir|madam|ref\b|with reference|pursuant to|we\b|this is|in (terms|compliance|continuation|accordance)|further to|scrip|to,|the exchange)/i;
 
 /** "Sub: Intimation of ..." on the covering letter, which can run over a few lines. */
@@ -58,7 +65,7 @@ const sentences = (p: string) => ROW.test(p) ? [p] : p.split(/(?<=[a-z0-9)%"”]
 const TOLD = /^.{0,520}?\b(?:(?:inform(?:ed)?(?: you| the exchanges?)?|intimate(?: you)?|apprise(?: you)?|state|announce) that|(?:enclosing|submit(?:ting)?|providing|furnishing)(?: herewith)? (?:a |the )?(?:disclosure|details|information) (?:regarding|about|of)),?\s*/i;
 const told = (s: string) => { const m = s.match(TOLD); return m && s.length - m[0].length >= 30 ? s.slice(m[0].length) : undefined; };
 const news = (s: string) => (told(s) ?? s).replace(/^([-•●▪➢:]|dear [a-z/' ]{3,30},)\s*/i, "");
-const IDLE = /\b(yours (faithfully|truly|sincerely)|kindly|website|on record)\b|following agenda:$/i;
+const IDLE = /\b(yours (faithfully|truly|sincerely)|kindly|website|on record)\b|(agenda|inter[- ]?alia|following|under|below|follows):$/i;
 const LETTER = /^(we (refer|write|request)|dear|to,|sub|ref)\b/i;
 
 /** The sentences worth reading first: ones with a real figure or a decision. Their words are never changed. */
