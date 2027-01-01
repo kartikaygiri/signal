@@ -72,7 +72,7 @@ const ROUTINE = [
   /investor grievance|vanishing companies|watchoutinvestors|revamp of its website|annual report|call money/i,
 ];
 
-const NOT_A_SALE = /gst|\btax|customs|excise|court|tribunal|nclt|nclat|sebi order|commissioner|adjudicat|appeal|penalt|section \d+|under .{0,20}\bact\b|litigation/i;
+const NOT_A_SALE = /gst|\btax|customs|excise|court|tribunal|nclt|nclat|sebi order|commissioner|adjudicat|appeal|penalt|section \d+|under .{0,20}\bact\b|litigation|enforcement|pmla|money.?launder|(attachment|freez\w+|interim|stay|restrain\w*|settlement|eviction) orders?\b|orders? (of|for) (attachment|seizure)|seizure|injunction|arbitra|competition commission|pollution control|\bcbi\b|police/i;
 
 const FILLER = new Set(
   `jan january feb february mar march apr april may jun june july aug august sep sept september oct october nov november dec monday tuesday wednesday thursday friday saturday sunday
