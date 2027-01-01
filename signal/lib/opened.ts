@@ -10,12 +10,13 @@ import type { Digest, Filing, Snapshot } from "./types.ts";
    Each document is read once and remembered; what doesn't fit in the time allowed is picked up on the next refresh. */
 const TIME = 12_000, AT_ONCE = 6, MOST = 120;
 
+/* Raise the number in the name below whenever the sorting rules change, or remembered answers keep their old group. */
 const open = unstable_cache(async (id: string): Promise<Pick<Digest, "subject" | "kind" | "amount" | "scanned">> => {
   const data = await fetchPdf(id);
   if (!data) throw new Error("No document");
   const { subject, kind, amount, scanned } = digest(id, await pagesOf(data));
   return { ...(subject && { subject }), ...(kind && { kind }), ...(amount && { amount }), scanned };
-}, ["opened-8"], { revalidate: 60 * 60 * 24 * 7 });
+}, ["opened-9"], { revalidate: 60 * 60 * 24 * 7 });
 
 export async function openVague(s: Snapshot, time = TIME): Promise<Snapshot> {
   if (process.env.NEXT_PHASE === "phase-production-build" || process.env.SIGNAL_SAMPLE_JSON) return s;
