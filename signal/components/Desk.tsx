@@ -63,7 +63,7 @@ const Mini = ({ title, href, note, children }: { title: string; href: string; no
 );
 
 export default function Desk({ first, coming, days }: { first: Snapshot | null; coming: Dated[]; days: number }) {
-  const { snap, missed, late } = useLive(first);
+  const { snap, missed, late, checking } = useLive(first);
   const [view, setView] = useState<View>("look"), [mine, setMine] = useState(false), [large, setLarge] = useState(false);
   const [words, setWords] = useState(""), [shown, setShown] = useState(PAGE), [open, setOpen] = useState<string | null>(null), [drawer, setDrawer] = useState(false);
   const [fresh, setFresh] = useState<Set<string>>(new Set());
@@ -118,7 +118,7 @@ export default function Desk({ first, coming, days }: { first: Snapshot | null; 
     <div className="desk">
       <section className="lead">
         <div>
-          <p className="line"><span>{longDay(snap.day)}</span><Live at={snap.readAt} day={snap.day} missed={missed} late={late} />{s && <Sensex s={s} />}</p>
+          <p className="line"><span>{longDay(snap.day)}</span><Live at={snap.readAt} day={snap.day} missed={missed} late={late} checking={checking} />{s && <Sensex s={s} />}</p>
           <h1>{count(snap.total)} notices today. {worth.length === 0 ? "None" : count(worth.length)} worth a look.</h1>
           {opened > 0 && <p className="line">Signal opened {opened} PDF{opened === 1 ? "" : "s"} whose descriptions gave no details.</p>}
         </div>

@@ -14,7 +14,7 @@ import { useLive } from "./useLive";
 const cell = (s: string) => `"${(/^[=+\-@\t\r]/.test(s) ? "'" + s : s).replace(/"/g, '""')}"`;
 
 export default function Track({ slug, filings: before, days: kept }: { slug: string; filings: Dated[]; days: string[] }) {
-  const t = TRACKS[slug], { snap, missed, late } = useLive(null);
+  const t = TRACKS[slug], { snap, missed, late, checking } = useLive(null);
   // Today's part is replaced by the live feed. Earlier days stay as they were saved.
   const filings = useMemo(() => (snap ? [...snap.filings.filter((f) => f.kind === t.kind).map((f) => ({ ...f, day: snap.day })), ...before.filter((f) => f.day !== snap.day)] : before), [snap, before, t.kind]);
   const days = snap && !kept.includes(snap.day) ? [snap.day, ...kept] : kept;
@@ -35,7 +35,7 @@ export default function Track({ slug, filings: before, days: kept }: { slug: str
       <nav className="tracks" aria-label="Trackers">{Object.entries(TRACKS).map(([s, x]) => <Link key={s} href={`/track/${s}`} aria-current={s === slug ? "page" : undefined}>{x.title}</Link>)}</nav>
       <h1>{t.title}</h1>
       <p className="sub">{list.length} filing{list.length === 1 ? "" : "s"} {days.length > 1 ? `from ${shortDay(days.at(-1)!)} to ${shortDay(days[0])}` : days.length ? `on ${shortDay(days[0])}` : ""}.{t.money && sum > 0 && ` ${t.money} ${sayCrore(sum)}.`}</p>
-      {snap && <p className="line"><Live at={snap.readAt} day={snap.day} missed={missed} late={late} /></p>}
+      {snap && <p className="line"><Live at={snap.readAt} day={snap.day} missed={missed} late={late} checking={checking} /></p>}
       <div className="tools">
         <TextInput type="search" label="Filter" isLabelHidden placeholder="Filter by company or word" value={words} onChange={setWords} hasClear startIcon="search" width={280} />
         <Selector label="Sector" isLabelHidden value={sector} onChange={(v) => setSector(v ?? "all")} options={[{ value: "all", label: "All sectors" }, ...sectors.map((s) => ({ value: s, label: s }))]} width={220} />

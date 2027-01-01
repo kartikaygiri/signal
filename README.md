@@ -51,7 +51,7 @@ This catches made-up quotes and figures. It can't catch every misreading, so the
 | [`lib/opened.ts`](signal/lib/opened.ts), [`lib/digest.ts`](signal/lib/digest.ts) | Open PDFs and pick out the subject, key lines and order values |
 | [`lib/insight.ts`](signal/lib/insight.ts) | Ask Gemini, then check every quote and figure |
 | [`lib/ai.ts`](signal/lib/ai.ts) | Signal's own AI: one key on the server, one reading per filing |
-| [`history/`](history) | One file a day, saved by [a nightly job](.github/workflows/keep-day.yml). There is no database |
+| [`history/`](history) | One file a day, saved by [an hourly job](.github/workflows/keep-day.yml). There is no database |
 | [`theme/signalTheme.ts`](signal/theme/signalTheme.ts) | The look, built on [Astryx](https://github.com/meta/astryx), Meta's open-source design system |
 
 Next.js and TypeScript. There is nothing to sign up for and no key is needed to run it. To switch the AI on for every visitor, set `GEMINI_API_KEY` on your server to a [free Gemini key](https://aistudio.google.com/apikey).

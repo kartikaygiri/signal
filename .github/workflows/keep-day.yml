@@ -1,9 +1,9 @@
 name: Keep the day
-# BSE's feed starts again at midnight, so each day is saved shortly before.
+# BSE's feed starts again at midnight in India (18:30 UTC). GitHub has started these runs up to six and a half hours late,
+# so one late run can miss the whole day. Running every hour means some always land in time, and each save replaces a shorter one.
 on:
   schedule:
-    - cron: "10 18 * * *" # 11:40 pm in India
-    - cron: "30 14 * * *" # 8 pm, in case the late run is delayed past midnight
+    - cron: "17 5-18 * * *" # every hour from 10:47 am to 11:47 pm in India
   workflow_dispatch:
 permissions:
   contents: write
