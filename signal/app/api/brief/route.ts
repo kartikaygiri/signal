@@ -1,7 +1,7 @@
 import { aiOn, brief, sorry } from "@/lib/ai";
 import { getSnapshot } from "@/lib/snapshot";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 export const dynamic = "force-dynamic";
 
 export async function GET() {

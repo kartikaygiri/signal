@@ -120,9 +120,35 @@ export async function askFiling(run: Run, question: string, company: string, pag
   const ask = `Company: ${company}\nQuestion from the reader: ${question.slice(0, 300)}\nReturn {"found":true or false,"answer":"at most 3 plain sentences","quote":"exact words from the filing that prove it"}. If the filing doesn't answer it, or it asks for advice, set found to false.\n\nFILING:\n${paged(pages)}`;
   return checkAnswer(await run(ask, signal), pages);
 }
+const namesIn = (says: string, company: string) => {
+  const name = flat(company.replace(/\b(limited|ltd|company|corporation|india)\b\.?/gi, " ")).split(" ").slice(0, 2).join(" ");
+  return name ? ` ${flat(says)} `.split(` ${name} `).length - 1 : 0;
+};
+/** True when a line reads like a sentence and not like the company's form: the name once, no rupee shorthand, nothing cut off. */
+export const readsWell = (says: string, companies: string[]) =>
+  says.length <= 220 && /^[A-Z0-9₹].*[a-z0-9%)]\.$/.test(says) && !/;|…|\/-|\brs\b\.?|\binr\b|₹ |\b\d{5,}\b|\d,\d\d,\d{3}/i.test(says)
+  && !/\b(stated|announced|reported|informed|intimated|disclosed|submitted)\b (that|an? (update|intimation)|about)\b/i.test(says)
+  && !/\b(to|of|in|on|at|with|and|or|the|a|an|for|by|from|that|pertaining|regarding)\.$/i.test(says)
+  && companies.every((c) => namesIn(says, c) <= 1);
+
+const STYLE = `How to write each line:
+- One sentence of at most 25 words that a friend with no finance background would follow. Start with the company's everyday name, without Ltd or Limited, and use that name once.
+- Say what happened with a plain verb: won, bought, raised, was fined, appointed. Never write "stated that", "announced that" or "reported that".
+- Write money as ₹1,837 crore, ₹1 crore or $10 million. ₹1,00,00,000 is ₹1 crore. Never write Rs., INR or /-.
+- Use your own words, not the filing's. Some filings are cut off and end in "…": leave the unfinished part out.
+- Normal capitals, no semicolons, and a full stop at the end.
+Example of the style, with a made-up company: "Example Motors won a ₹250 crore order to supply buses to a state transport company."`;
+
 export async function briefDay(run: Run, filings: Filing[], signal?: AbortSignal) {
   // The largest companies come first, so they are in the list even on a very busy day.
-  const list = [...filings].sort((a, b) => (b.size ?? 0) - (a.size ?? 0)).slice(0, 160);
-  const ask = `These are today's one-line filings. Return {"lines":[{"says":"one plain sentence","refs":[numbers of the filings it is about]}]}. Give 4 to 6 lines on the most concrete events: large amounts, missed payments, deals, plants opened or closed. The list starts with the largest companies; choose those when events are alike. Name the companies. Use only the figures shown. Don't count filings.\n\n${list.map((f, i) => `${i + 1}. [${f.kind}] ${f.company}: ${f.text}${f.amount ? ` (${f.amount})` : ""}`).join("\n")}`;
-  return checkBrief(await run(ask, signal), list);
+  const list = [...filings].sort((a, b) => (b.size ?? 0) - (a.size ?? 0)).slice(0, 160), named = new Map(list.map((f) => [f.id, f.company]));
+  const ask = `These are today's one-line filings. Return {"lines":[{"says":"one plain sentence","refs":[numbers of the filings it is about]}]}. Give 4 to 6 lines on the most concrete events: large amounts, missed payments, deals, plants opened or closed. The list starts with the largest companies; choose those when events are alike. Use only the figures shown. Don't count filings.\n\n${STYLE}\n\n${list.map((f, i) => `${i + 1}. [${f.kind}] ${f.company}: ${f.text}${f.amount ? ` (${f.amount})` : ""}`).join("\n")}`;
+  const good = (b: Brief) => b.lines.filter((l) => readsWell(l.says, l.refs.map((id) => named.get(id) ?? "")));
+  const first = checkBrief(await run(ask, signal), list), kept = good(first);
+  if (kept.length >= 4 && kept.length === first.lines.length) return first;
+  // Some lines were clumsy or unproven. Show them to the model once and ask again, then keep only the ones that pass.
+  const poor = first.lines.filter((l) => !kept.includes(l)).map((l) => `- ${l.says}`).join("\n");
+  const again = await run(`${ask}\n\n${poor ? `An earlier try had these badly written lines. Don't write like this:\n${poor}` : "An earlier try used figures that were not in the filings. Check every figure."}`, signal).then((r) => checkBrief(r, list), () => null);
+  const best = again && good(again).length >= kept.length ? { ...again, lines: good(again) } : { ...first, lines: kept };
+  return best;
 }

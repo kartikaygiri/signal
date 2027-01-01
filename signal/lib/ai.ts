@@ -10,16 +10,20 @@ import { getSnapshot } from "./snapshot.ts";
    Each filing is read once and the answer is kept for everyone, so the free allowance goes a long way. */
 export const aiOn = () => !!process.env.GEMINI_API_KEY;
 
-/** Asks the usual model, and the other one if that is busy. */
-export const ask: Run = async (words, signal) => {
+/** Asks one model, and the other one if that is busy. */
+const asking = (models: (string | undefined)[], wait: number): Run => async (words, signal) => {
   let last: unknown;
-  for (const id of [...new Set([process.env.GEMINI_MODEL, ...MODELS.map((m) => m.id)])]) {
+  for (const id of new Set(models)) {
     if (!id) continue;
-    try { return await gemini(process.env.GEMINI_API_KEY ?? "", id)(words, signal ?? AbortSignal.timeout(45_000)); }
+    try { return await gemini(process.env.GEMINI_API_KEY ?? "", id)(words, signal ?? AbortSignal.timeout(wait)); }
     catch (e) { last = e; if (e instanceof AiError && [400, 401, 403].includes(e.status)) break; }
   }
   throw last;
 };
+const ids = MODELS.map((m) => m.id);
+export const ask = asking([process.env.GEMINI_MODEL, ...ids], 45_000);
+/** The day in short is written at most twice an hour and everyone sees it, so the more careful model goes first. */
+const askCarefully = asking([process.env.GEMINI_MODEL, ...[...ids].reverse()], 25_000);
 /** What a visitor is told. Nothing about the key or Google's own message goes out. */
 export const sorry = (e: unknown) => (e instanceof AiError && e.status === 429 ? "Signal's free AI allowance is used up for the moment. Try again later." : "The AI couldn't read this just now. Try again in a minute.");
 
@@ -43,7 +47,7 @@ export const explain = unstable_cache(async (id: string, company: string) => {
 export const brief = unstable_cache(async (day: string) => {
   const s = await getSnapshot(), worth = (s?.filings ?? []).filter((f) => isWorthALook(f.kind));
   if (!s || s.day !== day || worth.length < 5) throw new Error("Too little to sum up");
-  const b = await briefDay(ask, worth);
+  const b = await briefDay(askCarefully, worth);
   if (!b.lines.length) throw new Error("Nothing in the answer matched the filings");
   return { day, at: s.readAt, brief: b };
-}, ["brief-1"], { revalidate: 1800 });
+}, ["brief-2"], { revalidate: 1800 });

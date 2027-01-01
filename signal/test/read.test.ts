@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { digest, findOrderValue, fixLetters, mend, findSubject, keyLines } from "../lib/digest.ts";
-import { checkAnswer, checkBrief, checkReading, isBacked, pageOf } from "../lib/insight.ts";
+import { briefDay, checkAnswer, checkBrief, checkReading, isBacked, pageOf, readsWell } from "../lib/insight.ts";
 import { byName, byTicker, plain } from "../lib/listing.ts";
 import { isLate, session } from "../lib/market.ts";
 import { inCrore, sayCrore } from "../lib/money.ts";
@@ -190,4 +190,38 @@ test("amounts add up in crore", () => {
 });
 test("market hours", () => {
   assert.equal(session({ min: 600, weekend: false }), "Trading hours"); assert.equal(session({ min: 930, weekend: false }), "After hours"); assert.equal(session({ min: 600, weekend: true }), "Weekend");
+});
+
+// The first five come from lines Signal really showed on 1 January 2027.
+test("clumsy summary lines are caught", () => {
+  const kalpataru = ["Kalpataru Projects International Ltd"];
+  for (const [says, who] of [
+    ["Kalpataru Projects International Ltd stated that Kalpataru Projects International Ltd secured new orders of rs. 1837 crores; fy 27 order inflows reach rs. 31000 crores.", kalpataru],
+    ["Moneyboxx Finance Ltd announced that Moneyboxx Finance Raises ₹168.6 Crore in December 2026; Secures Additional Debt Term Sheets of ₹150 Crore.", ["Moneyboxx Finance Ltd"]],
+    ["L&T Technology Services Ltd announced that L&T Technology Services Limited has secured a USD 68.62 million five-year agreement with a global enterprise software leader.", ["L&T Technology Services Ltd"]],
+    ["Canara HSBC Life Insurance Company Ltd reported that after considering the submissions and the personal hearing, IRDAI issued an Order dated 31 st December 2026, wherein a penalty of ₹ 1,00,00,000/- (Rupees One Crore) has been levied in connection with certain aspects pertaining to.", ["Canara HSBC Life Insurance Company Ltd"]],
+    ["Sahajanand Medical Technologies Ltd reported an update on balance investment of USD 3,89,538 by the wholly owned subsidiary.", ["Sahajanand Medical Technologies Ltd"]],
+    ["Kalpataru Projects won orders, and Kalpataru Projects is pleased.", kalpataru],
+    ["Kalpataru Projects won orders worth ₹1,837 crore", kalpataru],
+  ] as [string, string[]][]) assert.equal(readsWell(says, who), false, says);
+  for (const [says, who] of [
+    ["Kalpataru Projects won new orders worth ₹1,837 crore.", kalpataru],
+    ["Canara HSBC Life Insurance was fined ₹1 crore by the insurance regulator.", ["Canara HSBC Life Insurance Company Ltd"]],
+    ["L&T Technology Services won a five-year deal worth $68.62 million with a software company.", ["L&T Technology Services Ltd"]],
+    ["ACC and Orient Cement have merged into Ambuja Cements.", ["Ambuja Cements Ltd", "ACC Ltd", "Orient Cement Ltd"]],
+  ] as [string, string[]][]) assert.equal(readsWell(says, who), true, says);
+});
+test("₹1 crore matches a figure written out in full, and ₹10 crore doesn't", () => {
+  assert.equal(isBacked("It was fined ₹1 crore.", "a penalty of ₹ 1,00,00,000/- (Rupees One Crore)"), true);
+  assert.equal(isBacked("It was fined ₹10 crore.", "a penalty of ₹ 1,00,00,000/- (Rupees One Crore)"), false);
+});
+test("a clumsy summary is asked for again, and only good lines are kept", async () => {
+  const f = ["ABC", "DEF", "GHI", "JKL"].map((c, i) => item(c, { company: `${c} Motors Ltd`, text: `Receipt of order worth ₹${i + 5} crore` }));
+  const say = (lines: string[]) => JSON.stringify({ lines: lines.map((says, i) => ({ says, refs: [i + 1] })) });
+  const fine = ["ABC Motors won a ₹5 crore order.", "DEF Motors won a ₹6 crore order.", "GHI Motors won a ₹7 crore order.", "JKL Motors won a ₹8 crore order."], poor = ["ABC Motors Ltd stated that it won rs. 5 crores.", ...fine.slice(1)];
+  const play = async (...answers: (string | Error)[]) => { let n = 0; const b = await briefDay(async () => { const a = answers[n++]; if (a instanceof Error) throw a; return a; }, f); return { n, says: b.lines.map((l) => l.says) }; };
+  assert.deepEqual(await play(say(fine)), { n: 1, says: fine });
+  assert.deepEqual(await play(say(poor), say(fine)), { n: 2, says: fine });
+  assert.deepEqual(await play(say(poor), say(poor)), { n: 2, says: fine.slice(1) });
+  assert.deepEqual(await play(say(poor), new Error("busy")), { n: 2, says: fine.slice(1) });
 });
